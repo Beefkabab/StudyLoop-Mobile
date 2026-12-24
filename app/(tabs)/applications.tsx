@@ -5,12 +5,14 @@ import {
   FlatList,
   TouchableOpacity,
   StyleSheet,
-  SafeAreaView,
   ScrollView,
   Alert,
   Modal,
   TextInput,
 } from "react-native";
+import { ScreenContainer } from '../../components/screen-container';
+import { UI } from '../../constants/interface';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useRouter } from "expo-router";
 import { useStudyStore, StudyWithMatch } from "../../hooks/useStudyStore";
@@ -62,6 +64,7 @@ const WITHDRAW_REASONS = [
 
 export default function ApplicationsScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const {
     inProgressApplications,
     activeApplications,
@@ -102,8 +105,8 @@ export default function ApplicationsScreen() {
       setTaskSubmitting(false);
       setSelectedTask(null);
       Alert.alert(
-        "Task Completed!",
-        `"${selectedTask.title}" has been completed and coordinator Sarah Lindquist has been notified.`
+        "Demo task updated",
+        "The sample task is now complete. No real study team has been notified."
       );
     }, 400);
   };
@@ -124,37 +127,40 @@ export default function ApplicationsScreen() {
       return;
     }
     Alert.alert(
-      "Message Sent",
-      `Your secure message was transmitted to coordinator Sarah Lindquist at ${contactModalApp?.sponsorName}.`
+      "Demo message preview",
+      "This prototype does not send messages. No message has been delivered to a study team."
     );
     setContactMessage("");
     setContactModalApp(null);
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <ScreenContainer style={styles.safeArea}>
       {/* Sub Tabs */}
       <View style={styles.tabBarContainer}>
         <View style={styles.tabBar}>
           <TouchableOpacity
+            accessibilityRole="button"
             style={[styles.tabBtn, activeTab === "lifecycle" && styles.tabBtnActive]}
             onPress={() => setActiveTab("lifecycle")}
           >
             <Text style={[styles.tabBtnText, activeTab === "lifecycle" && styles.tabBtnTextActive]}>
-              My Studies ({totalMyStudies})
+              Applications ({totalMyStudies})
             </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
+            accessibilityRole="button"
             style={[styles.tabBtn, activeTab === "tasks" && styles.tabBtnActive]}
             onPress={() => setActiveTab("tasks")}
           >
             <Text style={[styles.tabBtnText, activeTab === "tasks" && styles.tabBtnTextActive]}>
-              Schedule & Tasks ({myTasks.filter((t) => t.status === "pending").length})
+              Tasks ({myTasks.filter((t) => t.status === "pending").length})
             </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
+            accessibilityRole="button"
             style={[styles.tabBtn, activeTab === "saved" && styles.tabBtnActive]}
             onPress={() => setActiveTab("saved")}
           >
@@ -168,13 +174,7 @@ export default function ApplicationsScreen() {
       {/* Tab 1: Participant Lifecycle Platform (4 Sections) */}
       {activeTab === "lifecycle" && (
         <ScrollView contentContainerStyle={styles.listContent} showsVerticalScrollIndicator={false}>
-          {/* Medical Disclaimer Banner */}
-          <View style={styles.disclaimerBanner}>
-            <MaterialIcons name="security" size={16} color="#0284c7" />
-            <Text style={styles.disclaimerText}>
-              <Text style={{ fontWeight: "700" }}>Trust & Safety Notice:</Text> StudyLoop does not provide medical advice or determine clinical eligibility. Trial eligibility is confirmed directly by study teams.
-            </Text>
-          </View>
+          <Text style={consumerStyles.demoNote}>Demo applications · final eligibility is confirmed by the study team.</Text>
 
           {/* ================= SECTION 1: IN PROGRESS ================= */}
           <View style={styles.sectionHeadingRow}>
@@ -204,98 +204,22 @@ export default function ApplicationsScreen() {
               const appTasks = myTasks.filter((t) => t.applicationId === app.id && t.status === "pending");
 
               return (
-                <View key={app.id} style={[styles.appCard, isActionNeeded && styles.appCardAction]}>
-                  {/* Top Bar: Badge & Stipend */}
-                  <View style={styles.appCardTop}>
-                    <View style={[styles.statusBadge, { backgroundColor: conf.bg, borderColor: conf.border }]}>
-                      <Text style={[styles.statusBadgeText, { color: conf.text }]}>{conf.label}</Text>
-                    </View>
-                    <Text style={styles.appPay}>${app.compensationAmount}</Text>
+                <View key={app.id} style={consumerStyles.card}>
+                  <View style={consumerStyles.topRow}>
+                    <Text style={[consumerStyles.status, isActionNeeded && consumerStyles.actionStatus]}>{conf.label}</Text>
+                    <Text style={consumerStyles.compensation}>${app.compensationAmount}</Text>
                   </View>
-
-                  <Text style={styles.appTitle}>{app.studyTitle}</Text>
-                  <Text style={styles.appSponsor}>
-                    {app.sponsorName} {app.assignedCoordinatorName ? `• ${app.assignedCoordinatorName}` : ""}
-                  </Text>
-
-                  {/* "What Happens Next?" Guidance */}
-                  <View style={styles.guideBox}>
-                    <MaterialIcons
-                      name={isActionNeeded ? "error-outline" : "info-outline"}
-                      size={14}
-                      color={isActionNeeded ? "#ea580c" : "#0284c7"}
-                    />
-                    <Text style={styles.guideText}>
-                      {NEXT_STEP_GUIDE[app.status] || "Your application is being processed."}
-                    </Text>
-                  </View>
-
-                  {/* State Flag: Waiting on Study Team vs Action Needed */}
-                  <View style={styles.stateFlagRow}>
-                    {isWaiting && (
-                      <View style={styles.waitingFlag}>
-                        <MaterialIcons name="schedule" size={12} color="#64748b" />
-                        <Text style={styles.waitingFlagText}>Waiting on Study Team</Text>
-                      </View>
-                    )}
-                    {isActionNeeded && (
-                      <View style={styles.actionFlag}>
-                        <MaterialIcons name="notification-important" size={12} color="#ea580c" />
-                        <Text style={styles.actionFlagText}>Action Required from You</Text>
-                      </View>
-                    )}
-                    {app.statusUpdatedAt && (
-                      <Text style={styles.updatedText}>Updated {app.statusUpdatedAt}</Text>
-                    )}
-                  </View>
-
-                  {/* Participant-Facing Coordinator Note */}
-                  {app.participantFacingNote && (
-                    <View style={styles.notesRow}>
-                      <MaterialIcons name="record-voice-over" size={13} color="#0f172a" />
-                      <View style={{ flex: 1 }}>
-                        <Text style={styles.notesLabel}>Coordinator Update:</Text>
-                        <Text style={styles.notesText}>{app.participantFacingNote}</Text>
-                      </View>
-                    </View>
-                  )}
-
-                  {/* Pending Action Task Box */}
-                  {appTasks.length > 0 && (
-                    <View style={styles.taskAlertBox}>
-                      <View style={{ flex: 1 }}>
-                        <Text style={styles.taskAlertTitle}>Requested Action:</Text>
-                        <Text style={styles.taskAlertDesc}>{appTasks[0].title}</Text>
-                        {appTasks[0].dueDate && (
-                          <Text style={styles.taskAlertDue}>Due: {appTasks[0].dueDate}</Text>
-                        )}
-                      </View>
-                      <TouchableOpacity
-                        style={styles.taskAlertBtn}
-                        onPress={() => setSelectedTask(appTasks[0])}
-                      >
-                        <Text style={styles.taskAlertBtnText}>Complete Task</Text>
-                        <MaterialIcons name="arrow-forward" size={12} color="#ffffff" />
-                      </TouchableOpacity>
-                    </View>
-                  )}
-
-                  {/* Card Actions Footer */}
-                  <View style={styles.appCardFooter}>
-                    <TouchableOpacity
-                      style={styles.contactBtn}
-                      onPress={() => setContactModalApp(app)}
-                    >
-                      <MaterialIcons name="mail-outline" size={13} color="#0284c7" />
-                      <Text style={styles.contactBtnText}>Message Coordinator</Text>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                      style={styles.withdrawBtn}
-                      onPress={() => setWithdrawModalApp(app)}
-                    >
-                      <Text style={styles.withdrawBtnText}>Withdraw</Text>
-                    </TouchableOpacity>
+                  <Text style={consumerStyles.title}>{app.studyTitle}</Text>
+                  <Text style={consumerStyles.sponsor}>{app.sponsorName}</Text>
+                  <Text style={consumerStyles.note}>{app.participantFacingNote || NEXT_STEP_GUIDE[app.status] || 'Your application is being reviewed.'}</Text>
+                  {appTasks.length > 0 && <View style={consumerStyles.task}>
+                    <Text style={consumerStyles.taskTitle}>{appTasks[0].title}</Text>
+                    {!!appTasks[0].dueDate && <Text style={consumerStyles.sponsor}>Due: {appTasks[0].dueDate}</Text>}
+                    <TouchableOpacity accessibilityRole="button" style={consumerStyles.taskButton} onPress={() => setSelectedTask(appTasks[0])}><Text style={consumerStyles.taskButtonText}>Review task</Text><MaterialIcons name="arrow-forward" size={18} color={UI.primary} /></TouchableOpacity>
+                  </View>}
+                  <View style={consumerStyles.footer}>
+                    <TouchableOpacity accessibilityRole="button" style={consumerStyles.linkButton} onPress={() => setContactModalApp(app)}><Text style={consumerStyles.link}>Message team</Text></TouchableOpacity>
+                    <TouchableOpacity accessibilityRole="button" style={consumerStyles.linkButton} onPress={() => setWithdrawModalApp(app)}><Text style={consumerStyles.withdraw}>Withdraw</Text></TouchableOpacity>
                   </View>
                 </View>
               );
@@ -349,7 +273,7 @@ export default function ApplicationsScreen() {
                   onPress={() => setContactModalApp(app)}
                 >
                   <MaterialIcons name="chat" size={14} color="#ffffff" />
-                  <Text style={styles.activeContactBtnText}>Contact Protocol Team</Text>
+                  <Text style={styles.activeContactBtnText}>Message team</Text>
                 </TouchableOpacity>
               </View>
             ))
@@ -369,7 +293,7 @@ export default function ApplicationsScreen() {
               <View style={styles.recTopRow}>
                 <View style={styles.recMatchBadge}>
                   <MaterialIcons name="auto-awesome" size={12} color="#0284c7" />
-                  <Text style={styles.recMatchText}>{study.match.score}% Match</Text>
+                  <Text style={styles.recMatchText}>Suggested study</Text>
                 </View>
                 <Text style={styles.recPay}>${study.compensationAmount}</Text>
               </View>
@@ -390,7 +314,7 @@ export default function ApplicationsScreen() {
                 style={styles.recApplyBtn}
                 onPress={() => router.push({ pathname: "/(tabs)", params: { study: study.id } })}
               >
-                <Text style={styles.recApplyBtnText}>View Study & Pre-Screen</Text>
+                <Text style={styles.recApplyBtnText}>View study</Text>
                 <MaterialIcons name="arrow-forward" size={13} color="#0284c7" />
               </TouchableOpacity>
             </View>
@@ -460,7 +384,7 @@ export default function ApplicationsScreen() {
       {/* Tab 2: Schedule & Tasks */}
       {activeTab === "tasks" && (
         <ScrollView contentContainerStyle={styles.listContent} showsVerticalScrollIndicator={false}>
-          <Text style={styles.tabIntroTitle}>Participant Tasks & Action Items</Text>
+          <Text style={styles.tabIntroTitle}>Your tasks</Text>
           <Text style={styles.tabIntroSubtitle}>
             Tasks requested by study teams to verify contact info, confirm clinic visit dates, or complete screeners.
           </Text>
@@ -514,7 +438,7 @@ export default function ApplicationsScreen() {
           )}
 
           {/* Clinic Visit Reminders */}
-          <Text style={[styles.tabIntroTitle, { marginTop: 24 }]}>Clinic Visit Milestones</Text>
+          <Text style={[styles.tabIntroTitle, { marginTop: 24 }]}>Visit reminders</Text>
           <Text style={styles.tabIntroSubtitle}>Scheduled appointments and fasting reminders.</Text>
 
           {reminders.map((rem) => (
@@ -549,7 +473,7 @@ export default function ApplicationsScreen() {
       {/* Tab 3: Saved Trials */}
       {activeTab === "saved" && (
         <ScrollView contentContainerStyle={styles.listContent} showsVerticalScrollIndicator={false}>
-          <Text style={styles.tabIntroTitle}>Bookmarked Opportunities</Text>
+          <Text style={styles.tabIntroTitle}>Saved studies</Text>
           <Text style={styles.tabIntroSubtitle}>Studies you saved to review criteria and apply later.</Text>
 
           {savedStudiesList.length === 0 ? (
@@ -572,14 +496,13 @@ export default function ApplicationsScreen() {
                 </View>
                 <View style={styles.savedDetailsRow}>
                   <Text style={styles.savedPay}>${item.compensationAmount}</Text>
-                  <Text style={styles.savedMatch}>{item.match.score}% Match</Text>
                   <Text style={styles.savedCommitment}>{item.timeCommitment.split(" (")[0]}</Text>
                 </View>
                 <TouchableOpacity
                   style={styles.savedScreenBtn}
                   onPress={() => router.push({ pathname: "/(tabs)", params: { study: item.id } })}
                 >
-                  <Text style={styles.savedScreenBtnText}>Open in Discover & Screen</Text>
+                  <Text style={styles.savedScreenBtnText}>View study</Text>
                   <MaterialIcons name="arrow-forward" size={14} color="#0284c7" />
                 </TouchableOpacity>
               </View>
@@ -589,9 +512,9 @@ export default function ApplicationsScreen() {
       )}
 
       {/* ================= MODAL 1: TASK RESOLUTION ================= */}
-      <Modal visible={Boolean(selectedTask)} animationType="slide" transparent>
+      <Modal visible={Boolean(selectedTask)} animationType="slide" transparent onRequestClose={() => { setSelectedTask(null); setContactModalApp(null); }}>
         <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
+          <View style={[styles.modalContent, { paddingBottom: Math.max(insets.bottom, 20) }]}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalHeaderTitle}>Participant Task</Text>
               <TouchableOpacity onPress={() => setSelectedTask(null)}>
@@ -626,7 +549,7 @@ export default function ApplicationsScreen() {
                 <View style={styles.taskConfirmationBox}>
                   <MaterialIcons name="verified-user" size={16} color="#059669" />
                   <Text style={styles.taskConfirmationText}>
-                    By confirming this action, you verify that your availability or information has been confirmed for the research team.
+                    This updates the sample task in this demo session only. It does not send documents or complete a real consent process.
                   </Text>
                 </View>
 
@@ -647,9 +570,9 @@ export default function ApplicationsScreen() {
       </Modal>
 
       {/* ================= MODAL 2: APPLICATION WITHDRAWAL ================= */}
-      <Modal visible={Boolean(withdrawModalApp)} animationType="fade" transparent>
+      <Modal visible={Boolean(withdrawModalApp)} animationType="fade" transparent onRequestClose={() => setWithdrawModalApp(null)}>
         <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
+          <View style={[styles.modalContent, { paddingBottom: Math.max(insets.bottom, 20) }]}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalHeaderTitle}>Withdraw Application</Text>
               <TouchableOpacity onPress={() => setWithdrawModalApp(null)}>
@@ -718,9 +641,9 @@ export default function ApplicationsScreen() {
       </Modal>
 
       {/* ================= MODAL 3: COORDINATOR CONTACT ================= */}
-      <Modal visible={Boolean(contactModalApp)} animationType="slide" transparent>
+      <Modal visible={Boolean(contactModalApp)} animationType="slide" transparent onRequestClose={() => { setSelectedTask(null); setContactModalApp(null); }}>
         <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
+          <View style={[styles.modalContent, { paddingBottom: Math.max(insets.bottom, 20) }]}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalHeaderTitle}>Message Study Coordinator</Text>
               <TouchableOpacity onPress={() => setContactModalApp(null)}>
@@ -758,14 +681,14 @@ export default function ApplicationsScreen() {
                   onPress={handleSendMessage}
                 >
                   <MaterialIcons name="send" size={15} color="#ffffff" />
-                  <Text style={styles.sendMessageBtnText}>Send Encrypted Message</Text>
+                  <Text style={styles.sendMessageBtnText}>Preview demo message</Text>
                 </TouchableOpacity>
               </ScrollView>
             )}
           </View>
         </View>
       </Modal>
-    </SafeAreaView>
+    </ScreenContainer>
   );
 }
 
@@ -787,7 +710,9 @@ const styles = StyleSheet.create({
   },
   tabBtn: {
     flex: 1,
-    paddingVertical: 8,
+    paddingVertical: 10,
+    minHeight: 44,
+    justifyContent: "center",
     borderRadius: 9,
     alignItems: "center",
   },
@@ -798,8 +723,8 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
     shadowOffset: { width: 0, height: 1 },
   },
-  tabBtnText: { fontSize: 11, fontWeight: "600", color: "#64748b" },
-  tabBtnTextActive: { color: "#0f172a", fontWeight: "800" },
+  tabBtnText: { fontSize: 13, fontWeight: "600", color: "#64748b" },
+  tabBtnTextActive: { color: "#0f172a", fontWeight: "600" },
 
   listContent: { padding: 16, paddingBottom: 40 },
 
@@ -821,7 +746,7 @@ const styles = StyleSheet.create({
   sectionHeadingRow: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 2 },
   sectionDotInProgress: { width: 8, height: 8, borderRadius: 4, backgroundColor: "#0284c7" },
   sectionDotActive: { width: 8, height: 8, borderRadius: 4, backgroundColor: "#16a34a" },
-  sectionHeading: { fontSize: 16, fontWeight: "800", color: "#0f172a" },
+  sectionHeading: { fontSize: 16, fontWeight: "600", color: "#0f172a" },
   sectionSub: { fontSize: 12, color: "#64748b", marginBottom: 12 },
 
   /* Empty States */
@@ -834,7 +759,7 @@ const styles = StyleSheet.create({
     borderColor: "#e2e8f0",
     marginBottom: 12,
   },
-  emptyTitle: { fontSize: 14, fontWeight: "800", color: "#0f172a", marginTop: 8 },
+  emptyTitle: { fontSize: 14, fontWeight: "600", color: "#0f172a", marginTop: 8 },
   emptySub: { fontSize: 11, color: "#64748b", textAlign: "center", marginTop: 4, lineHeight: 15 },
 
   /* In Progress Cards */
@@ -861,9 +786,9 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     borderWidth: 1,
   },
-  statusBadgeText: { fontSize: 10, fontWeight: "800", textTransform: "uppercase" },
+  statusBadgeText: { fontSize: 10, fontWeight: "600", textTransform: "uppercase" },
   appPay: { fontSize: 16, fontWeight: "900", color: "#059669" },
-  appTitle: { fontSize: 15, fontWeight: "800", color: "#0f172a", lineHeight: 20 },
+  appTitle: { fontSize: 15, fontWeight: "600", color: "#0f172a", lineHeight: 20 },
   appSponsor: { fontSize: 11, color: "#64748b", marginTop: 2, marginBottom: 8 },
 
   guideBox: {
@@ -899,7 +824,7 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     borderRadius: 4,
   },
-  actionFlagText: { fontSize: 10, fontWeight: "800", color: "#c2410c" },
+  actionFlagText: { fontSize: 10, fontWeight: "600", color: "#c2410c" },
   updatedText: { fontSize: 10, color: "#94a3b8" },
 
   notesRow: {
@@ -912,7 +837,7 @@ const styles = StyleSheet.create({
     borderLeftColor: "#0284c7",
     marginBottom: 10,
   },
-  notesLabel: { fontSize: 10, fontWeight: "800", color: "#0f172a" },
+  notesLabel: { fontSize: 10, fontWeight: "600", color: "#0f172a" },
   notesText: { fontSize: 11, color: "#334155", marginTop: 1, lineHeight: 15 },
 
   taskAlertBox: {
@@ -926,7 +851,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
     gap: 8,
   },
-  taskAlertTitle: { fontSize: 10, fontWeight: "800", color: "#9a3412" },
+  taskAlertTitle: { fontSize: 10, fontWeight: "600", color: "#9a3412" },
   taskAlertDesc: { fontSize: 12, fontWeight: "700", color: "#7c2d12", marginTop: 1 },
   taskAlertDue: { fontSize: 10, color: "#c2410c", marginTop: 2 },
   taskAlertBtn: {
@@ -938,7 +863,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 6,
   },
-  taskAlertBtnText: { color: "#ffffff", fontSize: 11, fontWeight: "800" },
+  taskAlertBtnText: { color: "#ffffff", fontSize: 11, fontWeight: "600" },
 
   appCardFooter: {
     flexDirection: "row",
@@ -976,9 +901,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#bbf7d0",
   },
-  enrolledBadgeText: { fontSize: 10, fontWeight: "800", color: "#16a34a" },
+  enrolledBadgeText: { fontSize: 10, fontWeight: "600", color: "#16a34a" },
   activePay: { fontSize: 16, fontWeight: "900", color: "#059669" },
-  activeTitle: { fontSize: 15, fontWeight: "800", color: "#0f172a" },
+  activeTitle: { fontSize: 15, fontWeight: "600", color: "#0f172a" },
   activeSponsor: { fontSize: 11, color: "#64748b", marginTop: 2 },
   activeMilestoneRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 8 },
   activeMilestoneText: { fontSize: 12, fontWeight: "700", color: "#16a34a" },
@@ -993,7 +918,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     marginTop: 10,
   },
-  activeContactBtnText: { color: "#ffffff", fontSize: 12, fontWeight: "800" },
+  activeContactBtnText: { color: "#ffffff", fontSize: 12, fontWeight: "600" },
 
   /* Recommended Card */
   recCard: {
@@ -1016,9 +941,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#bae6fd",
   },
-  recMatchText: { fontSize: 10, fontWeight: "800", color: "#0284c7" },
+  recMatchText: { fontSize: 10, fontWeight: "600", color: "#0284c7" },
   recPay: { fontSize: 15, fontWeight: "900", color: "#059669" },
-  recTitle: { fontSize: 14, fontWeight: "800", color: "#0f172a" },
+  recTitle: { fontSize: 14, fontWeight: "600", color: "#0f172a" },
   recSponsor: { fontSize: 11, color: "#64748b", marginTop: 2 },
   matchReasonRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 6 },
   matchReasonText: { fontSize: 11, color: "#059669", fontWeight: "600" },
@@ -1048,7 +973,7 @@ const styles = StyleSheet.create({
   },
   historyCardTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 6 },
   historyPay: { fontSize: 14, fontWeight: "700", color: "#64748b" },
-  historyTitle: { fontSize: 14, fontWeight: "800", color: "#334155" },
+  historyTitle: { fontSize: 14, fontWeight: "600", color: "#334155" },
   historySponsor: { fontSize: 11, color: "#94a3b8", marginTop: 2 },
   historyGuidanceBox: {
     flexDirection: "row",
@@ -1072,7 +997,7 @@ const styles = StyleSheet.create({
   historyExploreBtnText: { fontSize: 11, fontWeight: "700", color: "#0284c7" },
 
   /* Tasks tab */
-  tabIntroTitle: { fontSize: 16, fontWeight: "800", color: "#0f172a" },
+  tabIntroTitle: { fontSize: 16, fontWeight: "600", color: "#0f172a" },
   tabIntroSubtitle: { fontSize: 12, color: "#64748b", marginTop: 2, marginBottom: 14 },
   taskCard: {
     backgroundColor: "#ffffff",
@@ -1084,20 +1009,20 @@ const styles = StyleSheet.create({
   },
   taskCardDone: { backgroundColor: "#f8fafc", borderColor: "#e2e8f0", opacity: 0.8 },
   taskCardTop: { flexDirection: "row", alignItems: "flex-start" },
-  taskTitle: { fontSize: 13, fontWeight: "800", color: "#0f172a" },
+  taskTitle: { fontSize: 13, fontWeight: "600", color: "#0f172a" },
   taskTitleDone: { textDecorationLine: "line-through", color: "#64748b" },
   taskDesc: { fontSize: 11, color: "#475569", marginTop: 2, lineHeight: 15 },
   taskFooter: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 8 },
   taskDueText: { fontSize: 10, color: "#64748b" },
   taskActionBadge: { backgroundColor: "#ea580c", paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 },
-  taskActionBadgeText: { fontSize: 9, fontWeight: "800", color: "#ffffff" },
+  taskActionBadgeText: { fontSize: 9, fontWeight: "600", color: "#ffffff" },
   taskCompletedText: { fontSize: 10, color: "#16a34a", fontWeight: "700" },
 
   /* Reminder card */
   reminderCard: { backgroundColor: "#ffffff", borderRadius: 12, padding: 12, borderWidth: 1, borderColor: "#e2e8f0", marginBottom: 10 },
   reminderCardDone: { backgroundColor: "#f8fafc", opacity: 0.7 },
   reminderTop: { flexDirection: "row", alignItems: "flex-start" },
-  reminderTitle: { fontSize: 13, fontWeight: "800", color: "#0f172a" },
+  reminderTitle: { fontSize: 13, fontWeight: "600", color: "#0f172a" },
   reminderTitleDone: { textDecorationLine: "line-through", color: "#64748b" },
   reminderStudy: { fontSize: 11, color: "#64748b" },
   scheduleRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 6 },
@@ -1107,11 +1032,11 @@ const styles = StyleSheet.create({
   /* Saved Card */
   savedCard: { backgroundColor: "#ffffff", borderRadius: 14, padding: 14, borderWidth: 1, borderColor: "#e2e8f0", marginBottom: 12 },
   savedCardTop: { flexDirection: "row", justifyContent: "space-between" },
-  savedTitle: { fontSize: 14, fontWeight: "800", color: "#0f172a" },
+  savedTitle: { fontSize: 14, fontWeight: "600", color: "#0f172a" },
   savedSponsor: { fontSize: 11, color: "#64748b", marginTop: 2 },
   savedDetailsRow: { flexDirection: "row", gap: 12, alignItems: "center", marginVertical: 10 },
   savedPay: { fontSize: 15, fontWeight: "900", color: "#059669" },
-  savedMatch: { fontSize: 11, fontWeight: "800", color: "#0284c7", backgroundColor: "#f0f9ff", paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 },
+  savedMatch: { fontSize: 11, fontWeight: "600", color: "#0284c7", backgroundColor: "#f0f9ff", paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 },
   savedCommitment: { fontSize: 11, color: "#64748b" },
   savedScreenBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4, borderTopWidth: 1, borderTopColor: "#f1f5f9", paddingTop: 10 },
   savedScreenBtnText: { fontSize: 12, fontWeight: "700", color: "#0284c7" },
@@ -1120,11 +1045,11 @@ const styles = StyleSheet.create({
   modalOverlay: { flex: 1, backgroundColor: "rgba(15, 23, 42, 0.6)", justifyContent: "flex-end" },
   modalContent: { backgroundColor: "#ffffff", borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, maxHeight: "85%" },
   modalHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 14 },
-  modalHeaderTitle: { fontSize: 16, fontWeight: "800", color: "#0f172a" },
+  modalHeaderTitle: { fontSize: 16, fontWeight: "600", color: "#0f172a" },
 
   taskModalTypeBadge: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "#f0f9ff", paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, alignSelf: "flex-start", marginBottom: 8 },
-  taskModalTypeText: { fontSize: 10, fontWeight: "800", color: "#0284c7" },
-  taskModalTitle: { fontSize: 16, fontWeight: "800", color: "#0f172a", marginBottom: 6 },
+  taskModalTypeText: { fontSize: 10, fontWeight: "600", color: "#0284c7" },
+  taskModalTitle: { fontSize: 16, fontWeight: "600", color: "#0f172a", marginBottom: 6 },
   taskModalDesc: { fontSize: 13, color: "#475569", lineHeight: 18, marginBottom: 12 },
   taskModalMetaRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: "#f1f5f9" },
   taskModalMetaLabel: { fontSize: 12, color: "#64748b" },
@@ -1132,10 +1057,10 @@ const styles = StyleSheet.create({
   taskConfirmationBox: { flexDirection: "row", gap: 8, backgroundColor: "#ecfdf5", padding: 10, borderRadius: 8, marginVertical: 14 },
   taskConfirmationText: { fontSize: 11, color: "#065f46", flex: 1, lineHeight: 15 },
   taskModalSubmitBtn: { backgroundColor: "#0284c7", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 12, borderRadius: 10 },
-  taskModalSubmitBtnText: { fontSize: 14, fontWeight: "800", color: "#ffffff" },
+  taskModalSubmitBtnText: { fontSize: 14, fontWeight: "600", color: "#ffffff" },
 
   withdrawModalSub: { fontSize: 12, color: "#64748b", marginBottom: 4 },
-  withdrawModalStudyTitle: { fontSize: 15, fontWeight: "800", color: "#0f172a", marginBottom: 14 },
+  withdrawModalStudyTitle: { fontSize: 15, fontWeight: "600", color: "#0f172a", marginBottom: 14 },
   withdrawReasonHeader: { fontSize: 12, fontWeight: "700", color: "#334155", marginBottom: 8 },
   withdrawReasonOption: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 8, paddingHorizontal: 10, borderRadius: 8, borderWidth: 1, borderColor: "#e2e8f0", marginBottom: 6 },
   withdrawReasonOptionActive: { borderColor: "#0284c7", backgroundColor: "#f0f9ff" },
@@ -1146,14 +1071,34 @@ const styles = StyleSheet.create({
   cancelModalBtn: { flex: 1, paddingVertical: 10, borderRadius: 8, borderWidth: 1, borderColor: "#cbd5e1", alignItems: "center" },
   cancelModalBtnText: { fontSize: 12, fontWeight: "700", color: "#475569" },
   confirmWithdrawBtn: { flex: 1, paddingVertical: 10, borderRadius: 8, backgroundColor: "#dc2626", alignItems: "center" },
-  confirmWithdrawBtnText: { fontSize: 12, fontWeight: "800", color: "#ffffff" },
+  confirmWithdrawBtnText: { fontSize: 12, fontWeight: "600", color: "#ffffff" },
 
   coordinatorInfoCard: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "#f8fafc", padding: 12, borderRadius: 10, marginBottom: 14 },
-  coordinatorInfoName: { fontSize: 13, fontWeight: "800", color: "#0f172a" },
+  coordinatorInfoName: { fontSize: 13, fontWeight: "600", color: "#0f172a" },
   coordinatorInfoSponsor: { fontSize: 11, color: "#64748b", marginTop: 1 },
   label: { fontSize: 12, fontWeight: "700", color: "#334155", marginBottom: 6 },
   messageInput: { backgroundColor: "#f8fafc", borderWidth: 1, borderColor: "#cbd5e1", borderRadius: 10, padding: 12, fontSize: 13, color: "#0f172a", textAlignVertical: "top", minHeight: 90, marginBottom: 14 },
   sendMessageBtn: { backgroundColor: "#0284c7", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 12, borderRadius: 10 },
-  sendMessageBtnText: { fontSize: 13, fontWeight: "800", color: "#ffffff" },
+  sendMessageBtnText: { fontSize: 13, fontWeight: "600", color: "#ffffff" },
 });
 
+
+const consumerStyles = StyleSheet.create({
+  demoNote: { fontSize: 13, lineHeight: 20, color: UI.secondary, marginBottom: 18 },
+  card: { backgroundColor: UI.surface, borderRadius: 16, borderWidth: 1, borderColor: UI.border, padding: 16, marginBottom: 12 },
+  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 11 },
+  status: { fontSize: 12, fontWeight: '600', color: UI.primary, backgroundColor: UI.primarySoft, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 7 },
+  actionStatus: { color: '#9A3412', backgroundColor: '#FFF4E8' },
+  compensation: { fontSize: 14, fontWeight: '600', color: UI.text },
+  title: { fontSize: 17, fontWeight: '600', lineHeight: 24, color: UI.text },
+  sponsor: { fontSize: 13, lineHeight: 19, color: UI.secondary, marginTop: 5 },
+  note: { fontSize: 14, lineHeight: 21, color: UI.secondary, marginTop: 12 },
+  task: { backgroundColor: UI.background, borderRadius: 11, padding: 12, marginTop: 14 },
+  taskTitle: { fontSize: 14, fontWeight: '600', lineHeight: 20, color: UI.text },
+  taskButton: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 },
+  taskButtonText: { fontSize: 14, fontWeight: '600', color: UI.primary },
+  footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 },
+  linkButton: { minHeight: 44, justifyContent: 'center' },
+  link: { fontSize: 14, fontWeight: '600', color: UI.primary },
+  withdraw: { fontSize: 14, color: UI.secondary },
+});

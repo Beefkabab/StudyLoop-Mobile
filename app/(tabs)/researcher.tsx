@@ -4,12 +4,14 @@ import {
   Text,
   TouchableOpacity,
   StyleSheet,
-  SafeAreaView,
   ScrollView,
   Alert,
   Modal,
   TextInput,
 } from "react-native";
+import { ScreenContainer } from '../../components/screen-container';
+import InstitutionsLanding from '../../components/InstitutionsLanding';
+import { hasInstitutionWorkspace, UI } from '../../constants/interface';
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useStudyStore } from "../../hooks/useStudyStore";
 import {
@@ -71,7 +73,7 @@ const COORDINATOR_OPTIONS = [
   { id: "coord_elena", name: "Elena Vance, Lead RN" },
 ];
 
-export default function ResearcherScreen() {
+function InstitutionWorkspace() {
   const {
     applications,
     updateApplicationStatusWithNotes,
@@ -269,8 +271,11 @@ export default function ResearcherScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <ScreenContainer style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
+        <View style={{ backgroundColor: UI.primarySoft, borderRadius: 10, padding: 12, marginBottom: 12 }}>
+          <Text style={{ color: UI.secondary, fontSize: 13, lineHeight: 19 }}>Demo workspace · sample applicants and studies. No real staff authentication.</Text>
+        </View>
         {/* ================= HEADER BANNER: PI vs COORDINATOR ================= */}
         {userRole === "pi" && activePI ? (
           <View style={styles.piBanner}>
@@ -317,7 +322,7 @@ export default function ResearcherScreen() {
                 activeOpacity={0.7}
               >
                 <MaterialIcons name="sync-alt" size={13} color="#ffffff" />
-                <Text style={styles.switchRoleBtnText}>Switch PI</Text>
+                <Text style={styles.switchRoleBtnText}>Switch demo team</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -326,7 +331,7 @@ export default function ResearcherScreen() {
                 activeOpacity={0.7}
               >
                 <MaterialIcons name="logout" size={13} color="#94a3b8" />
-                <Text style={styles.exitToConsumerBtnText}>Exit PI View</Text>
+                <Text style={styles.exitToConsumerBtnText}>Leave workspace</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -354,7 +359,7 @@ export default function ResearcherScreen() {
                 activeOpacity={0.8}
               >
                 <MaterialIcons name="vpn-key" size={13} color="#0284c7" />
-                <Text style={styles.coordSwitchBtnText}>Switch PI / Protocol</Text>
+                <Text style={styles.coordSwitchBtnText}>Switch demo team</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -363,7 +368,7 @@ export default function ResearcherScreen() {
                 activeOpacity={0.8}
               >
                 <MaterialIcons name="logout" size={13} color="#64748b" />
-                <Text style={[styles.coordSwitchBtnText, { color: "#64748b" }]}>Exit PI View</Text>
+                <Text style={[styles.coordSwitchBtnText, { color: "#64748b" }]}>Leave workspace</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -414,7 +419,7 @@ export default function ResearcherScreen() {
             onPress={() => setActiveSegment("pipeline")}
           >
             <Text style={[styles.segmentBtnText, activeSegment === "pipeline" && styles.segmentBtnTextActive]}>
-              Candidate Pipeline ({totalApplicants})
+              Applicants ({totalApplicants})
             </Text>
           </TouchableOpacity>
 
@@ -423,7 +428,7 @@ export default function ResearcherScreen() {
             onPress={() => setActiveSegment("diversity")}
           >
             <Text style={[styles.segmentBtnText, activeSegment === "diversity" && styles.segmentBtnTextActive]}>
-              Diversity Quotas
+              Insights
             </Text>
           </TouchableOpacity>
 
@@ -432,7 +437,7 @@ export default function ResearcherScreen() {
             onPress={() => setActiveSegment("protocols")}
           >
             <Text style={[styles.segmentBtnText, activeSegment === "protocols" && styles.segmentBtnTextActive]}>
-              {isPI ? "My Protocol" : `Protocols (${studies.length})`}
+              {isPI ? "My Study" : `Protocols (${studies.length})`}
             </Text>
           </TouchableOpacity>
         </View>
@@ -712,7 +717,7 @@ export default function ResearcherScreen() {
             <View style={styles.sectionHeaderRow}>
               <MaterialIcons name="folder-shared" size={18} color="#0f172a" />
               <Text style={styles.sectionHeader}>
-                {isPI ? "My Protocol Capacity & Quotas" : "Active Protocol Enrollment Capacity"}
+                {isPI ? "My Study Capacity & Quotas" : "Active Protocol Enrollment Capacity"}
               </Text>
             </View>
             <Text style={styles.sectionSub}>
@@ -831,7 +836,7 @@ export default function ResearcherScreen() {
         presentationStyle="pageSheet"
         onRequestClose={() => setSelectedApp(null)}
       >
-        <SafeAreaView style={styles.modalContainer}>
+        <ScreenContainer edges={["top", "bottom", "left", "right"]} style={styles.modalContainer}>
           <View style={styles.modalHeader}>
             <View style={{ flex: 1 }}>
               <Text style={styles.modalHeaderTitle}>Candidate Decision &amp; Notes</Text>
@@ -1052,7 +1057,7 @@ export default function ResearcherScreen() {
               </TouchableOpacity>
             </ScrollView>
           )}
-        </SafeAreaView>
+        </ScreenContainer>
       </Modal>
 
       {/* ================= MODAL: CREATE PARTICIPANT TASK ================= */}
@@ -1062,7 +1067,7 @@ export default function ResearcherScreen() {
         presentationStyle="formSheet"
         onRequestClose={() => setTaskModalVisible(false)}
       >
-        <SafeAreaView style={styles.modalContainer}>
+        <ScreenContainer edges={["top", "bottom", "left", "right"]} style={styles.modalContainer}>
           <View style={styles.modalHeader}>
             <View style={{ flex: 1 }}>
               <Text style={styles.modalHeaderTitle}>Assign Participant Action</Text>
@@ -1139,7 +1144,7 @@ export default function ResearcherScreen() {
               <Text style={styles.saveStatusBtnText}>Assign Task &amp; Notify Participant</Text>
             </TouchableOpacity>
           </ScrollView>
-        </SafeAreaView>
+        </ScreenContainer>
       </Modal>
 
       {/* Protocol Edit Modal */}
@@ -1148,8 +1153,15 @@ export default function ResearcherScreen() {
         onClose={() => setManageModalVisible(false)}
         studyToEdit={currentPIStudy}
       />
-    </SafeAreaView>
+    </ScreenContainer>
   );
+}
+
+/** Client-side demo guard: production authorization must be enforced by a backend. */
+export default function InstitutionsScreen() {
+  const { userRole, activePI } = useStudyStore();
+  if (!hasInstitutionWorkspace(userRole, activePI)) return <InstitutionsLanding />;
+  return <InstitutionWorkspace />;
 }
 
 const styles = StyleSheet.create({

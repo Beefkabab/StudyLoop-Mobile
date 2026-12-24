@@ -6,11 +6,13 @@ import {
   TouchableOpacity,
   TextInput,
   StyleSheet,
-  SafeAreaView,
   Modal,
   ScrollView,
   Alert,
 } from "react-native";
+import { ScreenContainer } from '../../components/screen-container';
+import { UI, filterStudyList } from '../../constants/interface';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useRouter, useGlobalSearchParams } from "expo-router";
 import { useStudyStore, StudyWithMatch } from "../../hooks/useStudyStore";
@@ -19,14 +21,15 @@ type FilterId = "all" | "remote" | "healthy" | "paid_high" | "clinical_trial";
 
 const FILTERS: { id: FilterId; label: string }[] = [
   { id: "all", label: "All" },
-  { id: "remote", label: "Remote Only" },
-  { id: "healthy", label: "Healthy Volunteers" },
+  { id: "remote", label: "Remote" },
+  { id: "healthy", label: "Healthy volunteers" },
   { id: "paid_high", label: "Paid $500+" },
-  { id: "clinical_trial", label: "Clinical Trials" },
+  { id: "clinical_trial", label: "Clinical trials" },
 ];
 
 export default function DiscoverScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { study, login } = useGlobalSearchParams<{ study?: string; login?: string }>();
   const {
     studies,
@@ -55,28 +58,7 @@ export default function DiscoverScreen() {
     }
   }, [study, login, studies]);
 
-  // Filter studies
-  const filteredStudies = studies.filter((s) => {
-    // Search query
-    if (search.trim()) {
-      const q = search.toLowerCase();
-      const matchesSearch =
-        s.title.toLowerCase().includes(q) ||
-        s.summary.toLowerCase().includes(q) ||
-        s.city.toLowerCase().includes(q) ||
-        s.state.toLowerCase().includes(q) ||
-        s.sponsorName.toLowerCase().includes(q);
-      if (!matchesSearch) return false;
-    }
-
-    // Filter selection
-    if (selectedFilter === "remote" && s.locationType !== "remote") return false;
-    if (selectedFilter === "healthy" && !s.healthyVolunteersAccepted) return false;
-    if (selectedFilter === "paid_high" && s.compensationAmount < 500) return false;
-    if (selectedFilter === "clinical_trial" && s.studyType !== "clinical_trial") return false;
-
-    return true;
-  });
+  const filteredStudies = filterStudyList(studies, search, selectedFilter);
 
   const handleOpenScreener = (s: StudyWithMatch) => {
     setSelectedDetailStudy(null);
@@ -116,14 +98,15 @@ export default function DiscoverScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <ScreenContainer style={styles.safeArea}>
       {/* Prominent Search Bar (Uber-inspired clarity) */}
       <View style={styles.searchContainer}>
         <View style={styles.searchBox}>
           <MaterialIcons name="search" size={20} color="#64748b" />
           <TextInput
             style={styles.searchInput}
-            placeholder="Search condition, location, or sponsor..."
+            placeholder="Search studies"
+            accessibilityLabel="Search studies"
             placeholderTextColor="#94a3b8"
             value={search}
             onChangeText={setSearch}
@@ -152,6 +135,8 @@ export default function DiscoverScreen() {
             return (
               <TouchableOpacity
                 key={f.id}
+                accessibilityRole="button"
+                accessibilityState={{ selected: isSelected }}
                 style={[styles.filterChip, isSelected && styles.filterChipActive]}
                 onPress={() => setSelectedFilter(f.id)}
                 activeOpacity={0.75}
@@ -174,7 +159,7 @@ export default function DiscoverScreen() {
         ListHeaderComponent={
           <View style={styles.listHeader}>
             <Text style={styles.listHeaderText}>
-              {filteredStudies.length} {filteredStudies.length === 1 ? "study" : "studies"} available
+              {filteredStudies.length} {filteredStudies.length === 1 ? "demo study" : "demo studies"}
             </Text>
           </View>
         }
@@ -199,83 +184,45 @@ export default function DiscoverScreen() {
           </View>
         }
         renderItem={({ item }) => (
-          <TouchableOpacity
-            style={styles.card}
-            onPress={() => setSelectedDetailStudy(item)}
-            activeOpacity={0.88}
-          >
-            {/* Top Row: Category tag and Bookmark button */}
-            <View style={styles.cardHeaderRow}>
-              <Text style={styles.cardCategory} numberOfLines={1}>
-                {item.studyType.replace(/_/g, " ").toUpperCase()} • {item.sponsorName.toUpperCase()}
-              </Text>
-              <TouchableOpacity
-                style={styles.bookmarkButton}
-                onPress={(e: any) => {
-                  e?.stopPropagation?.();
-                  toggleSaveStudy(item.id);
-                }}
-                hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-                accessibilityLabel={item.isSaved ? "Saved study" : "Save study"}
-              >
-                <MaterialIcons
-                  name={item.isSaved ? "bookmark" : "bookmark-border"}
-                  size={24}
-                  color={item.isSaved ? "#0284c7" : "#94a3b8"}
-                />
-              </TouchableOpacity>
-            </View>
-
-            {/* 1. What is the study? (Naturally wrapped title + summary) */}
-            <Text style={styles.cardTitle}>
-              {item.title}
-            </Text>
-            <Text style={styles.cardSummary} numberOfLines={2}>
-              {item.summary}
-            </Text>
-
-            {/* 2. Is it remote or nearby? */}
-            <View style={styles.metaRow}>
-              <MaterialIcons
-                name={item.locationType === "remote" ? "home" : "location-on"}
-                size={16}
-                color="#475569"
-                style={styles.metaIcon}
-              />
-              <Text style={styles.locationText} numberOfLines={1}>
-                {item.locationType === "remote"
-                  ? "100% Remote • Nationwide"
-                  : `${item.city}, ${item.state} • On-Site`}
-              </Text>
-            </View>
-
-            {/* 3. What is the compensation and time commitment? */}
-            <View style={styles.metaRow}>
-              <MaterialIcons
-                name="payments"
-                size={16}
-                color="#0284c7"
-                style={styles.metaIcon}
-              />
-              <Text style={styles.compensationText}>
-                ${item.compensationAmount}
-                <Text style={styles.commitmentText}> • {item.timeCommitment}</Text>
-              </Text>
-            </View>
-
-            {/* 4. How do I learn more? */}
-            <View style={styles.cardFooter}>
-              <Text style={styles.learnMoreText}>View details & criteria</Text>
-              <MaterialIcons name="arrow-forward" size={14} color="#0284c7" />
-            </View>
-          </TouchableOpacity>
+          <View style={styles.card}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={`View study: ${item.title}`}
+              onPress={() => setSelectedDetailStudy(item)}
+              activeOpacity={0.75}
+              style={styles.cardMain}
+            >
+              <Text style={styles.cardTitle}>{item.title}</Text>
+              <Text style={styles.cardInstitution}>{item.sponsorName}</Text>
+              <View style={styles.metaRow}>
+                <MaterialIcons name={item.locationType === 'remote' ? 'language' : 'location-on'} size={16} color={UI.muted} />
+                <Text style={styles.locationText}>{item.locationType === 'remote' ? 'Remote · Nationwide' : `${item.city}, ${item.state} · On-site`}</Text>
+              </View>
+              <Text style={styles.compensationText}>${item.compensationAmount.toLocaleString()} compensation</Text>
+              <Text style={styles.commitmentText}>{item.timeCommitment}</Text>
+              <View style={styles.cardFooter}>
+                <Text style={styles.learnMoreText}>View study</Text>
+                <MaterialIcons name="arrow-forward" size={18} color={UI.primary} />
+              </View>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.bookmarkButton}
+              accessibilityRole="button"
+              accessibilityState={{ selected: item.isSaved }}
+              accessibilityLabel={`${item.isSaved ? 'Unsave' : 'Save'} study: ${item.title}`}
+              onPress={() => toggleSaveStudy(item.id)}
+              activeOpacity={0.6}
+            >
+              <MaterialIcons name={item.isSaved ? 'bookmark' : 'bookmark-border'} size={23} color={item.isSaved ? UI.primary : UI.muted} />
+            </TouchableOpacity>
+          </View>
         )}
       />
 
       {/* Protocol Details Modal (Approachable Consumer Sheet) */}
-      <Modal visible={!!selectedDetailStudy} animationType="slide" transparent>
+      <Modal visible={!!selectedDetailStudy} animationType="slide" transparent onRequestClose={() => { setSelectedDetailStudy(null); setScreenerStudy(null); }}>
         <View style={styles.modalOverlay}>
-          <View style={styles.detailModalContent}>
+          <View style={[styles.detailModalContent, { paddingBottom: Math.max(insets.bottom, 18) }]}>
             {selectedDetailStudy && (
               <>
                 <View style={styles.modalHeaderRow}>
@@ -315,7 +262,7 @@ export default function DiscoverScreen() {
                     </View>
                   </View>
 
-                  <Text style={styles.detailSectionTitle}>Protocol Overview</Text>
+                  <Text style={styles.detailSectionTitle}>About this study</Text>
                   <Text style={styles.detailBodyText}>{selectedDetailStudy.fullDescription}</Text>
 
                   <Text style={styles.detailSectionTitle}>Compensation Schedule</Text>
@@ -349,7 +296,7 @@ export default function DiscoverScreen() {
                     onPress={() => handleOpenScreener(selectedDetailStudy)}
                     activeOpacity={0.85}
                   >
-                    <Text style={styles.primaryActionText}>Check Eligibility (2-min screener)</Text>
+                    <Text style={styles.primaryActionText}>Check eligibility</Text>
                     <MaterialIcons name="arrow-forward" size={16} color="#ffffff" />
                   </TouchableOpacity>
                 </View>
@@ -360,9 +307,9 @@ export default function DiscoverScreen() {
       </Modal>
 
       {/* Dynamic Pre-Screener Modal */}
-      <Modal visible={!!screenerStudy} animationType="slide" transparent>
+      <Modal visible={!!screenerStudy} animationType="slide" transparent onRequestClose={() => { setSelectedDetailStudy(null); setScreenerStudy(null); }}>
         <View style={styles.modalOverlay}>
-          <View style={styles.screenerModalContent}>
+          <View style={[styles.screenerModalContent, { paddingBottom: Math.max(insets.bottom, 18) }]}>
             {screenerStudy && (
               <>
                 <View style={styles.modalHeaderRow}>
@@ -482,7 +429,7 @@ export default function DiscoverScreen() {
                       onPress={handleSubmitScreener}
                       activeOpacity={0.85}
                     >
-                      <Text style={styles.primaryActionText}>Submit & Check Eligibility</Text>
+                      <Text style={styles.primaryActionText}>Submit screening answers</Text>
                     </TouchableOpacity>
                   </ScrollView>
                 )}
@@ -491,20 +438,20 @@ export default function DiscoverScreen() {
           </View>
         </View>
       </Modal>
-    </SafeAreaView>
+    </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: "#ffffff",
+    backgroundColor: UI.background,
   },
 
   /* Search Header (Uber-inspired) */
   searchContainer: {
-    paddingHorizontal: 16,
-    paddingTop: 10,
+    paddingHorizontal: 18,
+    paddingTop: 12,
     paddingBottom: 8,
     backgroundColor: "#ffffff",
   },
@@ -535,8 +482,10 @@ const styles = StyleSheet.create({
   },
   filterChip: {
     paddingHorizontal: 15,
-    paddingVertical: 8,
-    borderRadius: 20,
+    paddingVertical: 10,
+    minHeight: 44,
+    justifyContent: "center",
+    borderRadius: 22,
     backgroundColor: "#f3f4f6",
   },
   filterChipActive: {
@@ -554,7 +503,7 @@ const styles = StyleSheet.create({
 
   /* List & Feed */
   listContainer: {
-    paddingHorizontal: 16,
+    paddingHorizontal: 18,
     paddingTop: 4,
     paddingBottom: 32,
   },
@@ -568,98 +517,18 @@ const styles = StyleSheet.create({
     color: "#64748b",
   },
 
-  /* Study Card (Instagram-like simplicity & clarity) */
-  card: {
-    backgroundColor: "#ffffff",
-    borderRadius: 16,
-    padding: 16,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: "#e5e7eb",
-    shadowColor: "#0f172a",
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
-  },
-  cardHeaderRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 6,
-    width: "100%",
-  },
-  cardCategory: {
-    fontSize: 11,
-    fontWeight: "700",
-    color: "#64748b",
-    letterSpacing: 0.5,
-    flex: 1,
-    flexShrink: 1,
-    minWidth: 0,
-    marginRight: 8,
-  },
-  bookmarkButton: {
-    width: 32,
-    height: 32,
-    alignItems: "center",
-    justifyContent: "center",
-    flexShrink: 0,
-  },
-
-  cardTitle: {
-    fontSize: 17,
-    fontWeight: "700",
-    color: "#0f172a",
-    lineHeight: 23,
-    marginBottom: 6,
-  },
-  cardSummary: {
-    fontSize: 13,
-    color: "#475569",
-    lineHeight: 18,
-    marginBottom: 12,
-  },
-
-  metaRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 6,
-  },
-  metaIcon: {
-    marginRight: 6,
-  },
-  locationText: {
-    fontSize: 13,
-    fontWeight: "500",
-    color: "#334155",
-    flex: 1,
-  },
-  compensationText: {
-    fontSize: 16,
-    fontWeight: "800",
-    color: "#0f172a",
-  },
-  commitmentText: {
-    fontSize: 13,
-    fontWeight: "400",
-    color: "#475569",
-  },
-
-  cardFooter: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    borderTopWidth: 1,
-    borderTopColor: "#f3f4f6",
-    paddingTop: 10,
-    marginTop: 8,
-  },
-  learnMoreText: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: "#0284c7",
-  },
+  /* A consistent, compact study-card anatomy. */
+  card: { backgroundColor: UI.surface, borderRadius: 16, marginBottom: 12, borderWidth: 1, borderColor: UI.border },
+  cardMain: { padding: 17 },
+  cardTitle: { fontSize: 18, fontWeight: '600', color: UI.text, lineHeight: 25, letterSpacing: -0.25, paddingRight: 30, marginBottom: 5 },
+  cardInstitution: { fontSize: 13, lineHeight: 19, color: UI.muted, marginBottom: 10 },
+  bookmarkButton: { position: 'absolute', right: 5, top: 7, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  metaRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 5, marginBottom: 8 },
+  locationText: { fontSize: 14, lineHeight: 19, color: UI.secondary, flex: 1, minWidth: 0 },
+  compensationText: { fontSize: 15, lineHeight: 21, fontWeight: '600', color: UI.text, marginBottom: 3 },
+  commitmentText: { fontSize: 14, lineHeight: 20, color: UI.secondary },
+  cardFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 10, minHeight: 32 },
+  learnMoreText: { fontSize: 14, fontWeight: '600', color: UI.primary },
 
   /* Empty State */
   emptyContainer: {

@@ -6,14 +6,14 @@ import {
   TouchableOpacity,
   ScrollView,
   StyleSheet,
-  SafeAreaView,
   Alert,
   Switch,
   Modal,
 } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useStudyStore } from "../../hooks/useStudyStore";
-import { DEMO_PERSONAS } from "../../constants/sampleData";
+import { ScreenContainer } from "../../components/screen-container";
+import { UI } from "../../constants/interface";
 import {
   Gender,
   LivingEnvironment,
@@ -22,7 +22,6 @@ import {
   PreferredLocationType,
   TransportationAccess,
   ConsentType,
-  Persona,
 } from "../../constants/types";
 
 const COMMON_CONDITIONS = [
@@ -63,9 +62,7 @@ const CONSENT_LABELS: Record<ConsentType, { title: string; desc: string }> = {
 
 export default function ProfileScreen() {
   const {
-    activePersonaId,
     currentProfile,
-    switchPersona,
     updateProfile,
     profileChecklist,
     myConsents,
@@ -109,8 +106,10 @@ export default function ProfileScreen() {
   // Modal for Privacy & Consents
   const [privacyModalVisible, setPrivacyModalVisible] = useState(false);
   const [showChecklistDetails, setShowChecklistDetails] = useState(false);
+  const [editSection, setEditSection] = useState<'contact' | 'location' | 'health' | 'logistics' | null>(null);
+  const [savedMessage, setSavedMessage] = useState('');
 
-  // Sync state whenever active persona changes
+  // Reset unsaved drafts when an editor opens/closes or the active profile changes.
   useEffect(() => {
     setFullName(currentProfile.fullName);
     setEmail(currentProfile.email);
@@ -133,15 +132,7 @@ export default function ProfileScreen() {
     setHasCaregiver(Boolean(currentProfile.hasCaregiver));
     setHasSmartphone(currentProfile.hasInternetSmartphone !== false);
     setAccommodations(currentProfile.accessibilityNeeds || "");
-  }, [currentProfile]);
-
-  const handleSelectPersona = (pKey: Persona["id"]) => {
-    switchPersona(pKey);
-    Alert.alert(
-      "Persona Switched",
-      `Active profile is now ${DEMO_PERSONAS[pKey].name}. The Discover marketplace has been re-scored dynamically!`
-    );
-  };
+  }, [currentProfile, editSection]);
 
   const toggleCondition = (cond: string) => {
     if (conditions.includes(cond)) {
@@ -153,8 +144,12 @@ export default function ProfileScreen() {
   };
 
   const handleSave = () => {
-    const ageNum = parseInt(age, 10) || 30;
-    const travelNum = parseInt(travelMiles, 10) || 25;
+    const ageNum = Number(age);
+    const travelNum = Number(travelMiles);
+    if (!fullName.trim() || !email.trim() || !age.trim() || !travelMiles.trim() || !Number.isInteger(ageNum) || ageNum < 0 || !Number.isFinite(travelNum) || travelNum < 0) {
+      Alert.alert('Check your details', 'Enter your name, email, age, and a non-negative travel distance.');
+      return;
+    }
 
     updateProfile({
       fullName,
@@ -186,150 +181,59 @@ export default function ProfileScreen() {
         .slice(0, 2),
     });
 
-    Alert.alert(
-      "StudyLoop Passport Saved!",
-      "Your reusable research profile was updated. Match scores across all protocols updated in real time."
-    );
+    setEditSection(null);
+    setSavedMessage('Profile updated for this demo session.');
   };
 
+  const rows: { key: 'contact' | 'location' | 'health' | 'logistics'; title: string; subtitle: string; icon: keyof typeof MaterialIcons.glyphMap }[] = [
+    { key: 'contact', title: 'Contact details', subtitle: currentProfile.email, icon: 'alternate-email' },
+    { key: 'location', title: 'Location & preferences', subtitle: `${currentProfile.city}, ${currentProfile.state} · ${currentProfile.travelDistanceMiles} mile travel radius`, icon: 'location-on' },
+    { key: 'health', title: 'Health details', subtitle: currentProfile.isHealthyVolunteer ? 'Healthy volunteer' : 'Conditions & screening information', icon: 'favorite-border' },
+    { key: 'logistics', title: 'Accessibility & support', subtitle: 'Transportation, devices & accommodations', icon: 'accessible' },
+  ];
+
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
-        {/* Active Profile Header Card */}
-        <View style={styles.headerCard}>
-          <View style={styles.headerTop}>
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText}>{currentProfile.avatarInitials}</Text>
-            </View>
-            <View style={{ flex: 1, marginLeft: 14 }}>
-              <View style={styles.nameRow}>
-                <Text style={styles.profileName}>{currentProfile.fullName}</Text>
-                <View style={styles.verifiedBadge}>
-                  <MaterialIcons name="verified" size={13} color="#0284c7" />
-                  <Text style={styles.verifiedText}>Passport Active</Text>
-                </View>
-              </View>
-              <Text style={styles.profileSub}>
-                {currentProfile.isHealthyVolunteer ? "Healthy Volunteer" : "Diagnosed Conditions"} • {currentProfile.city}, {currentProfile.state}
-              </Text>
-              <View style={styles.pillRow}>
-                <View style={styles.tag}><Text style={styles.tagText}>Age {currentProfile.age}</Text></View>
-                <View style={styles.tag}><Text style={styles.tagText}>{currentProfile.livingEnvironment.toUpperCase()}</Text></View>
-                <View style={styles.tag}><Text style={styles.tagText}>{currentProfile.gender.toUpperCase()}</Text></View>
-              </View>
-            </View>
-          </View>
+    <ScreenContainer>
+      <ScrollView contentContainerStyle={overview.content}>
+        <View style={overview.identity}>
+          <View style={overview.avatar}><Text style={overview.initials}>{currentProfile.avatarInitials}</Text></View>
+          <View style={overview.flex}><Text style={overview.name}>{currentProfile.fullName}</Text><Text style={overview.secondary}>{currentProfile.city}, {currentProfile.state}</Text></View>
         </View>
-
-        {/* StudyLoop Passport Completion Percentage */}
-        <View style={styles.completionCard}>
-          <View style={styles.completionTop}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.completionTitle}>StudyLoop Passport Strength</Text>
-              <Text style={styles.completionSub}>
-                {profileChecklist.completedCount} of {profileChecklist.totalCount} sections complete
-              </Text>
-            </View>
-            <Text style={styles.completionPercent}>{profileChecklist.score}%</Text>
-          </View>
-
-          {/* Progress Bar */}
-          <View style={styles.progressBarBg}>
-            <View style={[styles.progressBarFill, { width: `${profileChecklist.score}%` }]} />
-          </View>
-
-          {/* Expandable Checklist Toggle */}
-          <TouchableOpacity
-            style={styles.checklistToggleBtn}
-            onPress={() => setShowChecklistDetails(!showChecklistDetails)}
-          >
-            <Text style={styles.checklistToggleText}>
-              {showChecklistDetails ? "Hide Passport Checklist" : "View Passport Checklist"}
-            </Text>
-            <MaterialIcons
-              name={showChecklistDetails ? "expand-less" : "expand-more"}
-              size={18}
-              color="#0284c7"
-            />
-          </TouchableOpacity>
-
-          {showChecklistDetails && (
-            <View style={styles.checklistList}>
-              {profileChecklist.items.map((item) => (
-                <View key={item.key} style={styles.checklistItem}>
-                  <MaterialIcons
-                    name={item.done ? "check-circle" : "radio-button-unchecked"}
-                    size={16}
-                    color={item.done ? "#16a34a" : "#cbd5e1"}
-                  />
-                  <View style={{ flex: 1 }}>
-                    <Text style={[styles.checklistItemTitle, item.done && styles.checklistItemTitleDone]}>
-                      {item.label}
-                    </Text>
-                    <Text style={styles.checklistItemDesc}>{item.description}</Text>
-                  </View>
-                </View>
-              ))}
-            </View>
-          )}
-        </View>
-
-        {/* Quick Access to Privacy & Consents */}
-        <TouchableOpacity
-          style={styles.privacyBannerBtn}
-          onPress={() => setPrivacyModalVisible(true)}
-        >
-          <MaterialIcons name="lock" size={18} color="#0284c7" />
-          <View style={{ flex: 1 }}>
-            <Text style={styles.privacyBannerTitle}>Privacy & Notification Consents</Text>
-            <Text style={styles.privacyBannerSub}>Manage essential study alerts, SMS, and data protections</Text>
-          </View>
-          <MaterialIcons name="chevron-right" size={20} color="#64748b" />
+        <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: showChecklistDetails }} style={overview.completion} onPress={() => setShowChecklistDetails(!showChecklistDetails)}>
+          <MaterialIcons name={profileChecklist.score === 100 ? 'check-circle-outline' : 'account-circle'} size={22} color={UI.primary} />
+          <View style={overview.flex}><Text style={overview.rowTitle}>{profileChecklist.score === 100 ? 'Profile complete' : 'Complete your profile'}</Text><Text style={overview.secondary}>{profileChecklist.completedCount} of {profileChecklist.totalCount} sections complete</Text></View>
+          <MaterialIcons name={showChecklistDetails ? 'expand-less' : 'expand-more'} size={22} color={UI.muted} />
         </TouchableOpacity>
-
-        {/* Compact Demo Persona Switcher */}
-        <View style={styles.personaSwitchSection}>
-          <Text style={styles.personaSectionTitle}>Quick-Fill Test Persona</Text>
-          <View style={styles.personaSegmentedRow}>
-            {Object.values(DEMO_PERSONAS).map((p) => {
-              const isActive = activePersonaId === p.id;
-              return (
-                <TouchableOpacity
-                  key={p.id}
-                  style={[styles.personaPillBtn, isActive && styles.personaPillBtnActive]}
-                  onPress={() => handleSelectPersona(p.id as any)}
-                  activeOpacity={0.75}
-                >
-                  <View style={[styles.personaPillAvatar, isActive && styles.personaPillAvatarActive]}>
-                    <Text style={[styles.personaPillAvatarText, isActive && styles.personaPillAvatarTextActive]}>
-                      {p.profile.avatarInitials}
-                    </Text>
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={[styles.personaPillName, isActive && styles.personaPillNameActive]}>
-                      {p.name}
-                    </Text>
-                    <Text style={[styles.personaPillBadge, isActive && styles.personaPillBadgeActive]} numberOfLines={1}>
-                      {p.badgeLabel}
-                    </Text>
-                  </View>
-                  {isActive && (
-                    <MaterialIcons name="check-circle" size={18} color="#0284c7" />
-                  )}
-                </TouchableOpacity>
-              );
-            })}
-          </View>
+        {showChecklistDetails && <View style={overview.checklist}>{profileChecklist.items.map((item) => <View key={item.key} style={overview.checkItem}><MaterialIcons name={item.done ? 'check' : 'radio-button-unchecked'} size={18} color={UI.primary} /><Text style={overview.secondary}>{item.label}</Text></View>)}</View>}
+        <Text style={overview.groupTitle}>Your information</Text>
+        <View style={overview.settings}>
+          {rows.map((row, index) => <TouchableOpacity key={row.key} accessibilityRole="button" style={[overview.row, index > 0 && overview.divider]} onPress={() => setEditSection(row.key)}>
+            <MaterialIcons name={row.icon} size={23} color={UI.secondary} />
+            <View style={overview.flex}><Text style={overview.rowTitle}>{row.title}</Text><Text style={overview.secondary}>{row.subtitle}</Text></View>
+            <MaterialIcons name="chevron-right" size={23} color={UI.muted} />
+          </TouchableOpacity>)}
         </View>
+        <Text style={overview.groupTitle}>Preferences</Text>
+        <TouchableOpacity accessibilityRole="button" style={[overview.settings, overview.row]} onPress={() => setPrivacyModalVisible(true)}>
+          <MaterialIcons name="lock-outline" size={23} color={UI.secondary} /><View style={overview.flex}><Text style={overview.rowTitle}>Privacy & notifications</Text><Text style={overview.secondary}>Review communication preferences</Text></View><MaterialIcons name="chevron-right" size={23} color={UI.muted} />
+        </TouchableOpacity>
+        {!!savedMessage && <Text accessibilityLiveRegion="polite" style={overview.saved}>{savedMessage}</Text>}
+        <TouchableOpacity accessibilityRole="button" style={overview.demoAction} onPress={() => openLoginModal('consumer')}><Text style={overview.demoLink}>Switch demo profile</Text></TouchableOpacity>
+        <Text style={overview.note}>Demo profile · changes are held for this session, not saved to a real account.</Text>
+      </ScrollView>
 
-        {/* ================= SECTION 1: CONTACT & VERIFICATION ================= */}
+      <Modal visible={editSection !== null} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => setEditSection(null)}>
+        <ScreenContainer edges={['top', 'bottom', 'left', 'right']}>
+          <View style={overview.modalHeader}><Text style={overview.modalTitle}>{rows.find((row) => row.key === editSection)?.title}</Text><TouchableOpacity accessibilityRole="button" accessibilityLabel="Close profile editor" style={overview.iconButton} onPress={() => setEditSection(null)}><MaterialIcons name="close" size={24} color={UI.text} /></TouchableOpacity></View>
+          <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+            {editSection === 'contact' && <>        {/* ================= SECTION 1: CONTACT & VERIFICATION ================= */}
         <View style={styles.sectionHeaderRow}>
           <MaterialIcons name="badge" size={18} color="#0f172a" />
-          <Text style={styles.sectionHeader}>Contact & Preferences</Text>
+          <Text style={styles.sectionHeader}>Contact details</Text>
         </View>
 
         <View style={styles.formCard}>
-          <Text style={styles.label}>Full Legal Name</Text>
+          <Text style={styles.label}>Full name</Text>
           <TextInput style={styles.input} value={fullName} onChangeText={setFullName} />
 
           <Text style={styles.label}>Email Address</Text>
@@ -354,10 +258,11 @@ export default function ProfileScreen() {
           </View>
         </View>
 
-        {/* ================= SECTION 2: COMMUTE & PREFERENCES ================= */}
+</>}
+            {editSection === 'location' && <>        {/* ================= SECTION 2: COMMUTE & PREFERENCES ================= */}
         <View style={styles.sectionHeaderRow}>
           <MaterialIcons name="location-on" size={18} color="#0f172a" />
-          <Text style={styles.sectionHeader}>Location & Trial Settings</Text>
+          <Text style={styles.sectionHeader}>Location & preferences</Text>
         </View>
 
         <View style={styles.formCard}>
@@ -398,7 +303,7 @@ export default function ProfileScreen() {
             ))}
           </View>
 
-          <Text style={styles.label}>Living Environment (NIH Diversity Target)</Text>
+          <Text style={styles.label}>Living environment</Text>
           <View style={styles.pillSelectorRow}>
             {(["rural", "suburban", "urban"] as LivingEnvironment[]).map((env) => (
               <TouchableOpacity
@@ -429,10 +334,11 @@ export default function ProfileScreen() {
           </View>
         </View>
 
-        {/* ================= SECTION 3: CLINICAL HEALTH CONTEXT ================= */}
+</>}
+            {editSection === 'health' && <>        {/* ================= SECTION 3: CLINICAL HEALTH CONTEXT ================= */}
         <View style={styles.sectionHeaderRow}>
           <MaterialIcons name="medical-services" size={18} color="#0f172a" />
-          <Text style={styles.sectionHeader}>Clinical & Health Context</Text>
+          <Text style={styles.sectionHeader}>Health details</Text>
         </View>
 
         <View style={styles.formCard}>
@@ -440,7 +346,7 @@ export default function ProfileScreen() {
             <View style={{ flex: 1, paddingRight: 10 }}>
               <Text style={styles.switchTitle}>Healthy Volunteer</Text>
               <Text style={styles.switchSubtitle}>
-                No chronic diagnosed medical conditions. Eligible for baseline control studies.
+                Volunteer without a diagnosed condition. Final eligibility is reviewed by the study team.
               </Text>
             </View>
             <Switch
@@ -456,7 +362,7 @@ export default function ProfileScreen() {
           <View style={styles.divider} />
 
           <Text style={styles.label}>Diagnosed Medical Conditions</Text>
-          <Text style={styles.fieldHelper}>Select conditions to test protocol matching:</Text>
+          <Text style={styles.fieldHelper}>Select any that apply.</Text>
           <View style={styles.conditionGrid}>
             {COMMON_CONDITIONS.map((cond) => {
               const isSelected = conditions.includes(cond);
@@ -511,10 +417,11 @@ export default function ProfileScreen() {
           </View>
         </View>
 
-        {/* ================= SECTION 4: LOGISTICS & ACCESSIBILITY ================= */}
+</>}
+            {editSection === 'logistics' && <>        {/* ================= SECTION 4: LOGISTICS & ACCESSIBILITY ================= */}
         <View style={styles.sectionHeaderRow}>
           <MaterialIcons name="accessible" size={18} color="#0f172a" />
-          <Text style={styles.sectionHeader}>Logistics & Accommodations</Text>
+          <Text style={styles.sectionHeader}>Accessibility & support</Text>
         </View>
 
         <View style={styles.formCard}>
@@ -577,114 +484,33 @@ export default function ProfileScreen() {
           />
         </View>
 
-        {/* Save Action */}
-        <TouchableOpacity style={styles.saveBtn} onPress={handleSave} activeOpacity={0.85}>
-          <MaterialIcons name="save" size={18} color="#ffffff" />
-          <Text style={styles.saveBtnText}>Save StudyLoop Passport</Text>
-        </TouchableOpacity>
-
-        <Text style={styles.footerNote}>
-          Your health profile data is saved locally on your device for trial matching.
-        </Text>
-
-        {/* Institutional Investigator Access Gateway */}
-        <View style={styles.institutionGatewayCard}>
-          <View style={{ flex: 1 }}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-              <MaterialIcons name="apartment" size={16} color="#0f172a" />
-              <Text style={styles.institutionGatewayTitle}>Principal Investigator or Site?</Text>
-            </View>
-            <Text style={styles.institutionGatewaySub}>
-              Switch to the Institutional Operations Portal to manage clinical trial protocols, IRB documentation, and pre-screened candidate pipelines.
-            </Text>
-          </View>
-          <TouchableOpacity
-            style={styles.institutionGatewayBtn}
-            onPress={() => openLoginModal("institution")}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.institutionGatewayBtnText}>Institutional Sign In →</Text>
-          </TouchableOpacity>
-        </View>
-      </ScrollView>
-
-      {/* ================= PRIVACY & NOTIFICATION SETTINGS MODAL ================= */}
-      <Modal visible={privacyModalVisible} animationType="slide" transparent>
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalHeaderTitle}>Privacy & Notification Settings</Text>
-              <TouchableOpacity onPress={() => setPrivacyModalVisible(false)}>
-                <MaterialIcons name="close" size={20} color="#64748b" />
-              </TouchableOpacity>
-            </View>
-
-            <ScrollView showsVerticalScrollIndicator={false}>
-              {/* Trust Guarantee Alert */}
-              <View style={styles.privacyTrustBox}>
-                <MaterialIcons name="verified-user" size={18} color="#059669" />
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.privacyTrustTitle}>StudyLoop Participant Privacy Guarantee</Text>
-                  <Text style={styles.privacyTrustDesc}>
-                    Study matching consent is never permission to sell or broker your personal health information. We only share candidate summaries with verified research sites when you apply.
-                  </Text>
-                </View>
-              </View>
-
-              <Text style={styles.settingsSectionTitle}>Communication Preferences</Text>
-
-              {(["matching_communications", "transactional_email", "sms_opt_in", "marketing_email"] as ConsentType[]).map((cType) => {
-                const conf = CONSENT_LABELS[cType];
-                const record = myConsents.find((c) => c.consentType === cType);
-                const isGranted = Boolean(record && record.isGranted);
-
-                return (
-                  <View key={cType} style={styles.consentRow}>
-                    <View style={{ flex: 1, paddingRight: 10 }}>
-                      <Text style={styles.consentTitle}>{conf.title}</Text>
-                      <Text style={styles.consentDesc}>{conf.desc}</Text>
-                    </View>
-                    <Switch
-                      value={isGranted}
-                      onValueChange={() => toggleConsent(cType)}
-                      trackColor={{ false: "#cbd5e1", true: "#0284c7" }}
-                    />
-                  </View>
-                );
-              })}
-
-              <View style={styles.divider} />
-
-              <Text style={styles.settingsSectionTitle}>Legal Policy Agreements</Text>
-              <View style={styles.policyRow}>
-                <MaterialIcons name="description" size={16} color="#64748b" />
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.policyTitle}>Terms of Service</Text>
-                  <Text style={styles.policyMeta}>Version 2026.1 • Agreed at account creation</Text>
-                </View>
-                <MaterialIcons name="check" size={16} color="#16a34a" />
-              </View>
-
-              <View style={styles.policyRow}>
-                <MaterialIcons name="privacy-tip" size={16} color="#64748b" />
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.policyTitle}>Privacy Policy</Text>
-                  <Text style={styles.policyMeta}>Version 2026.1 • Immutable protection record</Text>
-                </View>
-                <MaterialIcons name="check" size={16} color="#16a34a" />
-              </View>
-
-              <TouchableOpacity
-                style={styles.closeModalBtn}
-                onPress={() => setPrivacyModalVisible(false)}
-              >
-                <Text style={styles.closeModalBtnText}>Save Preferences</Text>
-              </TouchableOpacity>
-            </ScrollView>
-          </View>
-        </View>
+</>}
+            <TouchableOpacity accessibilityRole="button" style={styles.saveBtn} onPress={handleSave}><Text style={styles.saveBtnText}>Save changes</Text></TouchableOpacity>
+            <Text style={overview.note}>Updates apply to this demo session only.</Text>
+          </ScrollView>
+        </ScreenContainer>
       </Modal>
-    </SafeAreaView>
+
+      <Modal visible={privacyModalVisible} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => setPrivacyModalVisible(false)}>
+        <ScreenContainer edges={['top', 'bottom', 'left', 'right']}>
+          <View style={overview.modalHeader}><Text style={overview.modalTitle}>Privacy & notifications</Text><TouchableOpacity accessibilityRole="button" accessibilityLabel="Close privacy settings" style={overview.iconButton} onPress={() => setPrivacyModalVisible(false)}><MaterialIcons name="close" size={24} color={UI.text} /></TouchableOpacity></View>
+          <ScrollView contentContainerStyle={overview.content}>
+            <Text style={overview.secondary}>Manage your communication preferences. These demo controls do not send email or SMS.</Text>
+            {(['matching_communications', 'transactional_email', 'sms_opt_in', 'marketing_email'] as ConsentType[]).map((type) => {
+              const record = myConsents.find((consent) => consent.consentType === type);
+              return <View key={type} style={styles.consentRow}><View style={overview.flex}><Text style={styles.consentTitle}>{CONSENT_LABELS[type].title}</Text><Text style={styles.consentDesc}>{CONSENT_LABELS[type].desc}</Text></View><Switch accessibilityLabel={CONSENT_LABELS[type].title} value={Boolean(record?.isGranted)} onValueChange={() => toggleConsent(type)} trackColor={{ false: '#CBD5E1', true: UI.primary }} /></View>;
+            })}
+            <Text style={overview.groupTitle}>Demo agreement records</Text>
+            {(['terms_of_service', 'privacy_policy'] as ConsentType[]).map((type) => {
+              const record = myConsents.find((consent) => consent.consentType === type);
+              return <View key={type} style={styles.policyRow}><MaterialIcons name="description" size={20} color={UI.secondary} /><View style={overview.flex}><Text style={styles.consentTitle}>{type === 'terms_of_service' ? 'Terms of service' : 'Privacy policy'}</Text><Text style={overview.secondary}>{record?.isGranted ? `Demo record · version ${record.version}` : 'No agreement recorded'}</Text></View></View>;
+            })}
+            <Text style={overview.note}>Real policy documents and account agreements are not connected in this prototype.</Text>
+            <TouchableOpacity style={styles.saveBtn} onPress={() => setPrivacyModalVisible(false)}><Text style={styles.saveBtnText}>Done</Text></TouchableOpacity>
+          </ScrollView>
+        </ScreenContainer>
+      </Modal>
+    </ScreenContainer>
   );
 }
 
@@ -845,7 +671,7 @@ const styles = StyleSheet.create({
     borderColor: "#e2e8f0",
     marginBottom: 20,
   },
-  label: { fontSize: 12, fontWeight: "700", color: "#334155", marginBottom: 6, marginTop: 10 },
+  label: { fontSize: 14, fontWeight: "600", color: "#334155", marginBottom: 6, marginTop: 10 },
   fieldHelper: { fontSize: 11, color: "#64748b", marginBottom: 8 },
   input: {
     backgroundColor: "#f8fafc",
@@ -854,7 +680,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    fontSize: 14,
+    fontSize: 16,
     color: "#0f172a",
     fontWeight: "500",
   },
@@ -867,8 +693,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#cbd5e1",
     borderRadius: 8,
-    paddingVertical: 8,
-    paddingHorizontal: 6,
+    paddingVertical: 10,
+    minHeight: 44,
+    justifyContent: "center",
+    paddingHorizontal: 8,
     alignItems: "center",
     marginBottom: 6,
   },
@@ -876,12 +704,12 @@ const styles = StyleSheet.create({
     backgroundColor: "#0284c7",
     borderColor: "#0284c7",
   },
-  selectorPillText: { fontSize: 11, fontWeight: "700", color: "#475569" },
+  selectorPillText: { fontSize: 14, fontWeight: "500", color: "#475569" },
   selectorPillTextActive: { color: "#ffffff" },
 
   switchRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginVertical: 4 },
-  switchTitle: { fontSize: 13, fontWeight: "800", color: "#0f172a" },
-  switchSubtitle: { fontSize: 11, color: "#64748b", marginTop: 2, lineHeight: 15 },
+  switchTitle: { fontSize: 15, fontWeight: "600", color: "#0f172a" },
+  switchSubtitle: { fontSize: 13, color: "#64748b", marginTop: 2, lineHeight: 15 },
   divider: { height: 1, backgroundColor: "#f1f5f9", marginVertical: 14 },
 
   conditionGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
@@ -912,7 +740,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     gap: 8,
     shadowColor: "#0284c7",
-    shadowOpacity: 0.3,
+    shadowOpacity: 0,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
   },
@@ -962,7 +790,7 @@ const styles = StyleSheet.create({
   privacyTrustDesc: { fontSize: 11, color: "#047857", marginTop: 2, lineHeight: 15 },
   settingsSectionTitle: { fontSize: 13, fontWeight: "800", color: "#0f172a", marginTop: 10, marginBottom: 8 },
   consentRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: "#f1f5f9" },
-  consentTitle: { fontSize: 12, fontWeight: "700", color: "#334155" },
+  consentTitle: { fontSize: 15, fontWeight: "700", color: "#334155" },
   consentDesc: { fontSize: 11, color: "#64748b", marginTop: 2, lineHeight: 14 },
   policyRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: "#f1f5f9" },
   policyTitle: { fontSize: 12, fontWeight: "700", color: "#0f172a" },
@@ -971,3 +799,28 @@ const styles = StyleSheet.create({
   closeModalBtnText: { color: "#ffffff", fontSize: 14, fontWeight: "800" },
 });
 
+
+const overview = StyleSheet.create({
+  content: { padding: 18, paddingBottom: 32 },
+  flex: { flex: 1, minWidth: 0 },
+  identity: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingTop: 8, paddingBottom: 24 },
+  avatar: { width: 54, height: 54, borderRadius: 27, backgroundColor: UI.primarySoft, justifyContent: 'center', alignItems: 'center' },
+  initials: { fontSize: 21, fontWeight: '600', color: UI.primary },
+  name: { fontSize: 22, fontWeight: '600', letterSpacing: -0.4, lineHeight: 29, color: UI.text },
+  secondary: { fontSize: 14, lineHeight: 21, color: UI.secondary, marginTop: 3 },
+  completion: { flexDirection: 'row', alignItems: 'center', gap: 11, padding: 15, backgroundColor: UI.primarySoft, borderRadius: 14 },
+  checklist: { padding: 14, gap: 8 },
+  checkItem: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  groupTitle: { fontSize: 14, fontWeight: '600', color: UI.secondary, marginTop: 24, marginBottom: 10 },
+  settings: { backgroundColor: UI.surface, borderRadius: 14, borderWidth: 1, borderColor: UI.border },
+  row: { minHeight: 82, paddingHorizontal: 14, paddingVertical: 16, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  rowTitle: { fontSize: 16, lineHeight: 22, fontWeight: '600', color: UI.text },
+  divider: { borderTopWidth: 1, borderTopColor: UI.border },
+  demoAction: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start', marginTop: 18 },
+  demoLink: { fontSize: 14, fontWeight: '600', color: UI.primary },
+  note: { fontSize: 12, lineHeight: 19, color: UI.muted, marginTop: 8, marginBottom: 8 },
+  saved: { fontSize: 14, lineHeight: 22, color: UI.primary, marginTop: 16 },
+  modalHeader: { minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 20, paddingRight: 10, backgroundColor: UI.surface },
+  modalTitle: { flex: 1, fontSize: 22, lineHeight: 28, fontWeight: '600', color: UI.text },
+  iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+});
