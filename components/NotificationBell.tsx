@@ -38,8 +38,8 @@ export function NotificationBell() {
 }
 
 const styles = StyleSheet.create({
-  iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  dot: { position: 'absolute', right: 10, top: 9, width: 7, height: 7, borderRadius: 4, backgroundColor: UI.primary },
+  iconButton: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  dot: { position: 'absolute', right: 10, top: 9, width: 9, height: 9, borderRadius: 4, backgroundColor: UI.accent, borderWidth: 2, borderColor: UI.surface },
   header: { paddingLeft: 20, paddingRight: 12, height: 64, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: UI.surface },
   title: { fontSize: 24, fontWeight: '700', color: UI.text },
   list: { padding: 18, gap: 12 },

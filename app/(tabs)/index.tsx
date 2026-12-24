@@ -10,9 +10,8 @@ import {
   ScrollView,
   Alert,
 } from "react-native";
-import { ScreenContainer } from '../../components/screen-container';
+import { ScreenContainer, useScreenInsets } from '../../components/screen-container';
 import { UI, filterStudyList } from '../../constants/interface';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useRouter, useGlobalSearchParams } from "expo-router";
 import { useStudyStore, StudyWithMatch } from "../../hooks/useStudyStore";
@@ -29,7 +28,7 @@ const FILTERS: { id: FilterId; label: string }[] = [
 
 export default function DiscoverScreen() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
+  const insets = useScreenInsets();
   const { study, login } = useGlobalSearchParams<{ study?: string; login?: string }>();
   const {
     studies,
@@ -99,15 +98,19 @@ export default function DiscoverScreen() {
 
   return (
     <ScreenContainer style={styles.safeArea}>
-      {/* Prominent Search Bar (Uber-inspired clarity) */}
+      <View style={styles.intro}>
+        <Text accessibilityRole="header" style={styles.headline}>Research for{ '\n' }real life.</Text>
+        <Text style={styles.introText}>Find a study that fits your life.</Text>
+      </View>
+      {/* Search stays familiar and easy to reach. */}
       <View style={styles.searchContainer}>
         <View style={styles.searchBox}>
-          <MaterialIcons name="search" size={20} color="#64748b" />
+          <MaterialIcons name="search" size={20} color={UI.muted} />
           <TextInput
             style={styles.searchInput}
-            placeholder="Search studies"
+            placeholder="Search studies, places, or teams"
             accessibilityLabel="Search studies"
-            placeholderTextColor="#94a3b8"
+            placeholderTextColor={UI.muted}
             value={search}
             onChangeText={setSearch}
             returnKeyType="search"
@@ -158,9 +161,8 @@ export default function DiscoverScreen() {
         showsVerticalScrollIndicator={false}
         ListHeaderComponent={
           <View style={styles.listHeader}>
-            <Text style={styles.listHeaderText}>
-              {filteredStudies.length} {filteredStudies.length === 1 ? "demo study" : "demo studies"}
-            </Text>
+            <Text style={styles.listHeading}>Explore studies</Text>
+            <Text style={styles.listHeaderText}>{filteredStudies.length} demo {filteredStudies.length === 1 ? 'study' : 'studies'}</Text>
           </View>
         }
         ListEmptyComponent={
@@ -192,17 +194,22 @@ export default function DiscoverScreen() {
               activeOpacity={0.75}
               style={styles.cardMain}
             >
+              <View style={styles.sponsorRow}>
+                <View style={styles.studyIcon}><MaterialIcons name={item.locationType === 'remote' ? 'language' : 'science'} size={23} color={UI.text} /></View>
+                <View style={styles.sponsorInfo}>
+                  <Text style={styles.cardInstitution} numberOfLines={1}>{item.sponsorName}</Text>
+                  <Text style={styles.studyType}>{item.studyType.replace(/_/g, ' ')}</Text>
+                </View>
+              </View>
               <Text style={styles.cardTitle}>{item.title}</Text>
-              <Text style={styles.cardInstitution}>{item.sponsorName}</Text>
               <View style={styles.metaRow}>
-                <MaterialIcons name={item.locationType === 'remote' ? 'language' : 'location-on'} size={16} color={UI.muted} />
+                <MaterialIcons name={item.locationType === 'remote' ? 'language' : 'location-on'} size={15} color={UI.muted} />
                 <Text style={styles.locationText}>{item.locationType === 'remote' ? 'Remote · Nationwide' : `${item.city}, ${item.state} · On-site`}</Text>
               </View>
-              <Text style={styles.compensationText}>${item.compensationAmount.toLocaleString()} compensation</Text>
               <Text style={styles.commitmentText}>{item.timeCommitment}</Text>
               <View style={styles.cardFooter}>
-                <Text style={styles.learnMoreText}>View study</Text>
-                <MaterialIcons name="arrow-forward" size={18} color={UI.primary} />
+                <View><Text style={styles.compensationText}>${item.compensationAmount.toLocaleString()}</Text><Text style={styles.compensationLabel}>compensation</Text></View>
+                <View style={styles.viewAction}><Text style={styles.learnMoreText}>View study</Text><View style={styles.arrowCircle}><MaterialIcons name="arrow-forward" size={19} color="#FFFFFF" /></View></View>
               </View>
             </TouchableOpacity>
             <TouchableOpacity
@@ -213,7 +220,7 @@ export default function DiscoverScreen() {
               onPress={() => toggleSaveStudy(item.id)}
               activeOpacity={0.6}
             >
-              <MaterialIcons name={item.isSaved ? 'bookmark' : 'bookmark-border'} size={23} color={item.isSaved ? UI.primary : UI.muted} />
+              <MaterialIcons name={item.isSaved ? 'bookmark' : 'bookmark-border'} size={23} color={UI.text} />
             </TouchableOpacity>
           </View>
         )}
@@ -237,7 +244,7 @@ export default function DiscoverScreen() {
                     style={styles.modalCloseButton}
                     hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                   >
-                    <MaterialIcons name="close" size={22} color="#0f172a" />
+                    <MaterialIcons name="close" size={22} color="#122033" />
                   </TouchableOpacity>
                 </View>
 
@@ -322,7 +329,7 @@ export default function DiscoverScreen() {
                     style={styles.modalCloseButton}
                     hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                   >
-                    <MaterialIcons name="close" size={22} color="#0f172a" />
+                    <MaterialIcons name="close" size={22} color="#122033" />
                   </TouchableOpacity>
                 </View>
 
@@ -398,7 +405,7 @@ export default function DiscoverScreen() {
                               <MaterialIcons
                                 name={currentAns === "yes" ? "radio-button-checked" : "radio-button-unchecked"}
                                 size={18}
-                                color={currentAns === "yes" ? "#0284c7" : "#64748b"}
+                                color={currentAns === "yes" ? "#122033" : "#65758A"}
                               />
                               <Text style={[styles.choiceText, currentAns === "yes" && styles.choiceTextActive]}>
                                 Yes
@@ -413,7 +420,7 @@ export default function DiscoverScreen() {
                               <MaterialIcons
                                 name={currentAns === "no" ? "radio-button-checked" : "radio-button-unchecked"}
                                 size={18}
-                                color={currentAns === "no" ? "#0284c7" : "#64748b"}
+                                color={currentAns === "no" ? "#122033" : "#65758A"}
                               />
                               <Text style={[styles.choiceText, currentAns === "no" && styles.choiceTextActive]}>
                                 No
@@ -448,26 +455,29 @@ const styles = StyleSheet.create({
     backgroundColor: UI.background,
   },
 
-  /* Search Header (Uber-inspired) */
+  intro: { paddingHorizontal: UI.gutter, paddingTop: 8, paddingBottom: 18 },
+  headline: { fontSize: 34, lineHeight: 37, letterSpacing: -1.3, fontWeight: '700', color: UI.text },
+  introText: { fontSize: 14, lineHeight: 20, color: UI.secondary, marginTop: 8 },
+  /* Utility search */
   searchContainer: {
-    paddingHorizontal: 18,
-    paddingTop: 12,
+    paddingHorizontal: UI.gutter,
+    paddingTop: 0,
     paddingBottom: 8,
     backgroundColor: "#ffffff",
   },
   searchBox: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#f3f4f6",
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    height: 46,
+    backgroundColor: UI.primarySoft,
+    borderRadius: 28,
+    paddingHorizontal: 16,
+    height: 50,
     gap: 10,
   },
   searchInput: {
     flex: 1,
     fontSize: 15,
-    color: "#0f172a",
+    color: "#122033",
     fontWeight: "500",
   },
 
@@ -477,24 +487,24 @@ const styles = StyleSheet.create({
     paddingBottom: 10,
   },
   filterScroll: {
-    paddingHorizontal: 16,
+    paddingHorizontal: UI.gutter,
     gap: 8,
   },
   filterChip: {
-    paddingHorizontal: 15,
+    paddingHorizontal: 16,
     paddingVertical: 10,
     minHeight: 44,
     justifyContent: "center",
     borderRadius: 22,
-    backgroundColor: "#f3f4f6",
+    backgroundColor: UI.primarySoft,
   },
   filterChipActive: {
-    backgroundColor: "#0f172a",
+    backgroundColor: UI.primary,
   },
   filterChipText: {
     fontSize: 13,
     fontWeight: "600",
-    color: "#475569",
+    color: "#526174",
   },
   filterChipTextActive: {
     color: "#ffffff",
@@ -503,32 +513,37 @@ const styles = StyleSheet.create({
 
   /* List & Feed */
   listContainer: {
-    paddingHorizontal: 18,
-    paddingTop: 4,
+    paddingHorizontal: UI.gutter,
+    paddingTop: 16,
     paddingBottom: 32,
   },
-  listHeader: {
-    marginBottom: 10,
-    paddingHorizontal: 2,
-  },
+  listHeader: { marginBottom: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  listHeading: { fontSize: 20, lineHeight: 26, fontWeight: '700', color: UI.text, letterSpacing: -0.5 },
   listHeaderText: {
     fontSize: 13,
     fontWeight: "600",
-    color: "#64748b",
+    color: "#65758A",
   },
 
-  /* A consistent, compact study-card anatomy. */
-  card: { backgroundColor: UI.surface, borderRadius: 16, marginBottom: 12, borderWidth: 1, borderColor: UI.border },
-  cardMain: { padding: 17 },
-  cardTitle: { fontSize: 18, fontWeight: '600', color: UI.text, lineHeight: 25, letterSpacing: -0.25, paddingRight: 30, marginBottom: 5 },
-  cardInstitution: { fontSize: 13, lineHeight: 19, color: UI.muted, marginBottom: 10 },
-  bookmarkButton: { position: 'absolute', right: 5, top: 7, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  metaRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 5, marginBottom: 8 },
-  locationText: { fontSize: 14, lineHeight: 19, color: UI.secondary, flex: 1, minWidth: 0 },
-  compensationText: { fontSize: 15, lineHeight: 21, fontWeight: '600', color: UI.text, marginBottom: 3 },
-  commitmentText: { fontSize: 14, lineHeight: 20, color: UI.secondary },
-  cardFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 10, minHeight: 32 },
-  learnMoreText: { fontSize: 14, fontWeight: '600', color: UI.primary },
+  /* Quiet cards: institution, study, location, then amount and action. */
+  card: { backgroundColor: UI.surface, borderRadius: 18, marginBottom: 16, borderWidth: 1, borderColor: UI.border },
+  cardMain: { padding: 18 },
+  sponsorRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingRight: 30, marginBottom: 15 },
+  studyIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: UI.primarySoft, alignItems: 'center', justifyContent: 'center' },
+  sponsorInfo: { flex: 1, minWidth: 0 },
+  cardInstitution: { fontSize: 12, lineHeight: 17, color: UI.secondary, fontWeight: '500' },
+  studyType: { fontSize: 11, lineHeight: 16, color: UI.muted, marginTop: 2, textTransform: 'capitalize' },
+  cardTitle: { fontSize: 18, fontWeight: '600', color: UI.text, lineHeight: 24, letterSpacing: -0.4, marginBottom: 12 },
+  bookmarkButton: { position: 'absolute', right: 7, top: 14, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  metaRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 5, marginBottom: 5 },
+  locationText: { fontSize: 13, lineHeight: 18, color: UI.secondary, flex: 1, minWidth: 0 },
+  commitmentText: { fontSize: 12, lineHeight: 18, color: UI.muted },
+  compensationText: { fontSize: 25, lineHeight: 30, fontWeight: '700', letterSpacing: -0.8, color: UI.text },
+  compensationLabel: { fontSize: 11, lineHeight: 16, color: UI.muted },
+  cardFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 17, paddingTop: 14, borderTopWidth: 1, borderTopColor: UI.border },
+  viewAction: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  arrowCircle: { width: 40, height: 40, borderRadius: 20, backgroundColor: UI.primary, justifyContent: 'center', alignItems: 'center' },
+  learnMoreText: { fontSize: 13, fontWeight: '600', color: UI.text },
 
   /* Empty State */
   emptyContainer: {
@@ -540,19 +555,19 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 16,
     fontWeight: "700",
-    color: "#0f172a",
+    color: "#122033",
     marginTop: 12,
     marginBottom: 4,
   },
   emptySubtitle: {
     fontSize: 13,
-    color: "#64748b",
+    color: "#65758A",
     textAlign: "center",
     lineHeight: 18,
     marginBottom: 16,
   },
   resetButton: {
-    backgroundColor: "#f1f5f9",
+    backgroundColor: "#EAF6FA",
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 14,
@@ -560,7 +575,7 @@ const styles = StyleSheet.create({
   resetButtonText: {
     fontSize: 13,
     fontWeight: "600",
-    color: "#0f172a",
+    color: "#122033",
   },
 
   /* Modal Base */
@@ -600,21 +615,21 @@ const styles = StyleSheet.create({
   modalCategoryTag: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#64748b",
+    color: "#65758A",
     letterSpacing: 0.5,
     marginBottom: 4,
   },
   modalTitle: {
     fontSize: 18,
     fontWeight: "700",
-    color: "#0f172a",
+    color: "#122033",
     lineHeight: 24,
   },
   modalCloseButton: {
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: "#f3f4f6",
+    backgroundColor: UI.primarySoft,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -629,42 +644,42 @@ const styles = StyleSheet.create({
   },
   metricTile: {
     flex: 1,
-    backgroundColor: "#f8fafc",
+    backgroundColor: "#F7F9FC",
     borderRadius: 12,
     padding: 10,
     borderWidth: 1,
-    borderColor: "#f1f5f9",
+    borderColor: "#EAF6FA",
   },
   metricTileLabel: {
     fontSize: 11,
-    color: "#64748b",
+    color: "#65758A",
     fontWeight: "500",
     marginBottom: 2,
   },
   metricTileValue: {
     fontSize: 14,
-    color: "#0f172a",
+    color: "#122033",
     fontWeight: "700",
   },
 
   detailSectionTitle: {
     fontSize: 14,
     fontWeight: "700",
-    color: "#0f172a",
+    color: "#122033",
     marginTop: 14,
     marginBottom: 6,
   },
   detailBodyText: {
     fontSize: 13,
-    color: "#475569",
+    color: "#526174",
     lineHeight: 19,
   },
   eligibilityCard: {
-    backgroundColor: "#f8fafc",
+    backgroundColor: "#F7F9FC",
     borderRadius: 12,
     padding: 12,
     borderWidth: 1,
-    borderColor: "#f1f5f9",
+    borderColor: "#EAF6FA",
     gap: 6,
   },
   eligibilityRow: {
@@ -687,7 +702,7 @@ const styles = StyleSheet.create({
     borderTopColor: "#f3f4f6",
   },
   primaryActionButton: {
-    backgroundColor: "#0284c7",
+    backgroundColor: UI.primary,
     borderRadius: 14,
     height: 48,
     flexDirection: "row",
@@ -707,35 +722,35 @@ const styles = StyleSheet.create({
   },
   screenerIntro: {
     fontSize: 13,
-    color: "#475569",
+    color: "#526174",
     lineHeight: 18,
     marginBottom: 16,
   },
   questionCard: {
-    backgroundColor: "#f8fafc",
+    backgroundColor: "#F7F9FC",
     borderRadius: 14,
     padding: 14,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: "#f1f5f9",
+    borderColor: "#EAF6FA",
   },
   questionIndex: {
     fontSize: 10,
     fontWeight: "700",
-    color: "#64748b",
+    color: "#65758A",
     letterSpacing: 0.5,
     marginBottom: 4,
   },
   questionPrompt: {
     fontSize: 14,
     fontWeight: "600",
-    color: "#0f172a",
+    color: "#122033",
     lineHeight: 20,
     marginBottom: 6,
   },
   questionExplanation: {
     fontSize: 12,
-    color: "#64748b",
+    color: "#65758A",
     lineHeight: 16,
     marginBottom: 10,
   },
@@ -753,19 +768,19 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     paddingVertical: 10,
     borderWidth: 1,
-    borderColor: "#e2e8f0",
+    borderColor: "#E5EBF1",
   },
   choicePillActive: {
-    borderColor: "#0284c7",
-    backgroundColor: "#f0f9ff",
+    borderColor: "#122033",
+    backgroundColor: "#EAF6FA",
   },
   choiceText: {
     fontSize: 13,
     fontWeight: "600",
-    color: "#475569",
+    color: "#526174",
   },
   choiceTextActive: {
-    color: "#0284c7",
+    color: "#122033",
     fontWeight: "700",
   },
 

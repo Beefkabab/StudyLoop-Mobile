@@ -9,6 +9,7 @@ import {
   Alert,
   Switch,
   Modal,
+  Platform,
 } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useStudyStore } from "../../hooks/useStudyStore";
@@ -208,7 +209,7 @@ export default function ProfileScreen() {
         <Text style={overview.groupTitle}>Your information</Text>
         <View style={overview.settings}>
           {rows.map((row, index) => <TouchableOpacity key={row.key} accessibilityRole="button" style={[overview.row, index > 0 && overview.divider]} onPress={() => setEditSection(row.key)}>
-            <MaterialIcons name={row.icon} size={23} color={UI.secondary} />
+            <View style={overview.rowIcon}><MaterialIcons name={row.icon} size={22} color={UI.text} /></View>
             <View style={overview.flex}><Text style={overview.rowTitle}>{row.title}</Text><Text style={overview.secondary}>{row.subtitle}</Text></View>
             <MaterialIcons name="chevron-right" size={23} color={UI.muted} />
           </TouchableOpacity>)}
@@ -222,13 +223,13 @@ export default function ProfileScreen() {
         <Text style={overview.note}>Demo profile · changes are held for this session, not saved to a real account.</Text>
       </ScrollView>
 
-      <Modal visible={editSection !== null} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => setEditSection(null)}>
+      <Modal visible={editSection !== null} animationType={Platform.OS === "web" ? "none" : "slide"} presentationStyle="fullScreen" onRequestClose={() => setEditSection(null)}>
         <ScreenContainer edges={['top', 'bottom', 'left', 'right']}>
           <View style={overview.modalHeader}><Text style={overview.modalTitle}>{rows.find((row) => row.key === editSection)?.title}</Text><TouchableOpacity accessibilityRole="button" accessibilityLabel="Close profile editor" style={overview.iconButton} onPress={() => setEditSection(null)}><MaterialIcons name="close" size={24} color={UI.text} /></TouchableOpacity></View>
           <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
             {editSection === 'contact' && <>        {/* ================= SECTION 1: CONTACT & VERIFICATION ================= */}
         <View style={styles.sectionHeaderRow}>
-          <MaterialIcons name="badge" size={18} color="#0f172a" />
+          <MaterialIcons name="badge" size={18} color="#122033" />
           <Text style={styles.sectionHeader}>Contact details</Text>
         </View>
 
@@ -261,7 +262,7 @@ export default function ProfileScreen() {
 </>}
             {editSection === 'location' && <>        {/* ================= SECTION 2: COMMUTE & PREFERENCES ================= */}
         <View style={styles.sectionHeaderRow}>
-          <MaterialIcons name="location-on" size={18} color="#0f172a" />
+          <MaterialIcons name="location-on" size={18} color="#122033" />
           <Text style={styles.sectionHeader}>Location & preferences</Text>
         </View>
 
@@ -337,7 +338,7 @@ export default function ProfileScreen() {
 </>}
             {editSection === 'health' && <>        {/* ================= SECTION 3: CLINICAL HEALTH CONTEXT ================= */}
         <View style={styles.sectionHeaderRow}>
-          <MaterialIcons name="medical-services" size={18} color="#0f172a" />
+          <MaterialIcons name="medical-services" size={18} color="#122033" />
           <Text style={styles.sectionHeader}>Health details</Text>
         </View>
 
@@ -355,7 +356,7 @@ export default function ProfileScreen() {
                 setIsHealthy(val);
                 if (val) setConditions([]);
               }}
-              trackColor={{ false: "#cbd5e1", true: "#0284c7" }}
+              trackColor={{ false: "#cbd5e1", true: UI.primary }}
             />
           </View>
 
@@ -375,7 +376,7 @@ export default function ProfileScreen() {
                   <MaterialIcons
                     name={isSelected ? "check-circle" : "add-circle-outline"}
                     size={14}
-                    color={isSelected ? "#0284c7" : "#64748b"}
+                    color={isSelected ? "#122033" : "#65758A"}
                   />
                   <Text style={[styles.conditionChipText, isSelected && styles.conditionChipTextActive]}>
                     {cond}
@@ -395,7 +396,7 @@ export default function ProfileScreen() {
             <Switch
               value={recentAntibiotics}
               onValueChange={setRecentAntibiotics}
-              trackColor={{ false: "#cbd5e1", true: "#0284c7" }}
+              trackColor={{ false: "#cbd5e1", true: UI.primary }}
             />
           </View>
 
@@ -420,7 +421,7 @@ export default function ProfileScreen() {
 </>}
             {editSection === 'logistics' && <>        {/* ================= SECTION 4: LOGISTICS & ACCESSIBILITY ================= */}
         <View style={styles.sectionHeaderRow}>
-          <MaterialIcons name="accessible" size={18} color="#0f172a" />
+          <MaterialIcons name="accessible" size={18} color="#122033" />
           <Text style={styles.sectionHeader}>Accessibility & support</Text>
         </View>
 
@@ -452,7 +453,7 @@ export default function ProfileScreen() {
             <Switch
               value={hasCaregiver}
               onValueChange={setHasCaregiver}
-              trackColor={{ false: "#cbd5e1", true: "#0284c7" }}
+              trackColor={{ false: "#cbd5e1", true: UI.primary }}
             />
           </View>
 
@@ -468,7 +469,7 @@ export default function ProfileScreen() {
             <Switch
               value={hasSmartphone}
               onValueChange={setHasSmartphone}
-              trackColor={{ false: "#cbd5e1", true: "#0284c7" }}
+              trackColor={{ false: "#cbd5e1", true: UI.primary }}
             />
           </View>
 
@@ -491,7 +492,7 @@ export default function ProfileScreen() {
         </ScreenContainer>
       </Modal>
 
-      <Modal visible={privacyModalVisible} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => setPrivacyModalVisible(false)}>
+      <Modal visible={privacyModalVisible} animationType={Platform.OS === "web" ? "none" : "slide"} presentationStyle="fullScreen" onRequestClose={() => setPrivacyModalVisible(false)}>
         <ScreenContainer edges={['top', 'bottom', 'left', 'right']}>
           <View style={overview.modalHeader}><Text style={overview.modalTitle}>Privacy & notifications</Text><TouchableOpacity accessibilityRole="button" accessibilityLabel="Close privacy settings" style={overview.iconButton} onPress={() => setPrivacyModalVisible(false)}><MaterialIcons name="close" size={24} color={UI.text} /></TouchableOpacity></View>
           <ScrollView contentContainerStyle={overview.content}>
@@ -515,7 +516,7 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: "#f8fafc" },
+  safeArea: { flex: 1, backgroundColor: "#F7F9FC" },
   container: { padding: 16, paddingBottom: 40 },
 
   headerCard: {
@@ -523,8 +524,8 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
-    borderColor: "#e2e8f0",
-    shadowColor: "#0f172a",
+    borderColor: "#E5EBF1",
+    shadowColor: "#122033",
     shadowOpacity: 0.05,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 2 },
@@ -535,34 +536,34 @@ const styles = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: 26,
-    backgroundColor: "#0284c7",
+    backgroundColor: "#122033",
     alignItems: "center",
     justifyContent: "center",
   },
   avatarText: { color: "#ffffff", fontSize: 20, fontWeight: "800" },
   nameRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  profileName: { fontSize: 18, fontWeight: "800", color: "#0f172a" },
+  profileName: { fontSize: 18, fontWeight: "800", color: "#122033" },
   verifiedBadge: {
     flexDirection: "row",
     alignItems: "center",
     gap: 3,
-    backgroundColor: "#f0f9ff",
+    backgroundColor: "#EAF6FA",
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 6,
     borderWidth: 1,
     borderColor: "#bae6fd",
   },
-  verifiedText: { fontSize: 10, fontWeight: "700", color: "#0284c7" },
-  profileSub: { fontSize: 12, color: "#64748b", marginTop: 2 },
+  verifiedText: { fontSize: 10, fontWeight: "700", color: "#122033" },
+  profileSub: { fontSize: 12, color: "#65758A", marginTop: 2 },
   pillRow: { flexDirection: "row", gap: 6, marginTop: 8 },
   tag: {
-    backgroundColor: "#f1f5f9",
+    backgroundColor: "#EAF6FA",
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
   },
-  tagText: { fontSize: 10, fontWeight: "700", color: "#475569" },
+  tagText: { fontSize: 10, fontWeight: "700", color: "#526174" },
 
   /* Passport Completion Card */
   completionCard: {
@@ -570,22 +571,22 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     padding: 14,
     borderWidth: 1,
-    borderColor: "#e2e8f0",
+    borderColor: "#E5EBF1",
     marginBottom: 12,
   },
   completionTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 8 },
-  completionTitle: { fontSize: 13, fontWeight: "800", color: "#0f172a" },
-  completionSub: { fontSize: 11, color: "#64748b", marginTop: 1 },
-  completionPercent: { fontSize: 18, fontWeight: "900", color: "#0284c7" },
-  progressBarBg: { height: 8, backgroundColor: "#f1f5f9", borderRadius: 4, overflow: "hidden" },
-  progressBarFill: { height: "100%", backgroundColor: "#0284c7", borderRadius: 4 },
+  completionTitle: { fontSize: 13, fontWeight: "800", color: "#122033" },
+  completionSub: { fontSize: 11, color: "#65758A", marginTop: 1 },
+  completionPercent: { fontSize: 18, fontWeight: "900", color: "#122033" },
+  progressBarBg: { height: 8, backgroundColor: "#EAF6FA", borderRadius: 4, overflow: "hidden" },
+  progressBarFill: { height: "100%", backgroundColor: "#122033", borderRadius: 4 },
   checklistToggleBtn: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 10, paddingTop: 6 },
-  checklistToggleText: { fontSize: 11, fontWeight: "700", color: "#0284c7" },
-  checklistList: { marginTop: 10, borderTopWidth: 1, borderTopColor: "#f1f5f9", paddingTop: 8, gap: 8 },
+  checklistToggleText: { fontSize: 11, fontWeight: "700", color: "#122033" },
+  checklistList: { marginTop: 10, borderTopWidth: 1, borderTopColor: "#EAF6FA", paddingTop: 8, gap: 8 },
   checklistItem: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
   checklistItemTitle: { fontSize: 12, fontWeight: "700", color: "#334155" },
   checklistItemTitleDone: { color: "#16a34a" },
-  checklistItemDesc: { fontSize: 10, color: "#64748b", marginTop: 1 },
+  checklistItemDesc: { fontSize: 10, color: "#65758A", marginTop: 1 },
 
   /* Privacy Button */
   privacyBannerBtn: {
@@ -594,22 +595,22 @@ const styles = StyleSheet.create({
     gap: 10,
     backgroundColor: "#ffffff",
     borderWidth: 1,
-    borderColor: "#e2e8f0",
+    borderColor: "#E5EBF1",
     padding: 12,
     borderRadius: 12,
     marginBottom: 14,
   },
-  privacyBannerTitle: { fontSize: 13, fontWeight: "800", color: "#0f172a" },
-  privacyBannerSub: { fontSize: 11, color: "#64748b", marginTop: 1 },
+  privacyBannerTitle: { fontSize: 13, fontWeight: "800", color: "#122033" },
+  privacyBannerSub: { fontSize: 11, color: "#65758A", marginTop: 1 },
 
   personaSwitchSection: {
     backgroundColor: "#ffffff",
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
-    borderColor: "#f1f5f9",
+    borderColor: "#EAF6FA",
     marginBottom: 20,
-    shadowColor: "#0f172a",
+    shadowColor: "#122033",
     shadowOpacity: 0.03,
     shadowRadius: 6,
     shadowOffset: { width: 0, height: 1 },
@@ -617,7 +618,7 @@ const styles = StyleSheet.create({
   personaSectionTitle: {
     fontSize: 12,
     fontWeight: "800",
-    color: "#64748b",
+    color: "#65758A",
     textTransform: "uppercase",
     letterSpacing: 0.5,
     marginBottom: 10,
@@ -629,30 +630,30 @@ const styles = StyleSheet.create({
     gap: 10,
     padding: 10,
     borderRadius: 12,
-    backgroundColor: "#f8fafc",
+    backgroundColor: "#F7F9FC",
     borderWidth: 1,
-    borderColor: "#e2e8f0",
+    borderColor: "#E5EBF1",
   },
   personaPillBtnActive: {
-    backgroundColor: "#f0f9ff",
+    backgroundColor: "#EAF6FA",
     borderColor: "#bae6fd",
   },
   personaPillAvatar: {
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: "#e2e8f0",
+    backgroundColor: "#E5EBF1",
     alignItems: "center",
     justifyContent: "center",
   },
   personaPillAvatarActive: {
-    backgroundColor: "#0284c7",
+    backgroundColor: "#122033",
   },
-  personaPillAvatarText: { fontSize: 11, fontWeight: "800", color: "#475569" },
+  personaPillAvatarText: { fontSize: 11, fontWeight: "800", color: "#526174" },
   personaPillAvatarTextActive: { color: "#ffffff" },
   personaPillName: { fontSize: 13, fontWeight: "700", color: "#334155" },
-  personaPillNameActive: { color: "#0284c7", fontWeight: "800" },
-  personaPillBadge: { fontSize: 11, color: "#64748b", marginTop: 1 },
+  personaPillNameActive: { color: "#122033", fontWeight: "800" },
+  personaPillBadge: { fontSize: 11, color: "#65758A", marginTop: 1 },
   personaPillBadgeActive: { color: "#0369a1" },
 
   sectionHeaderRow: {
@@ -661,27 +662,27 @@ const styles = StyleSheet.create({
     gap: 6,
     marginBottom: 8,
   },
-  sectionHeader: { fontSize: 15, fontWeight: "800", color: "#0f172a" },
+  sectionHeader: { fontSize: 15, fontWeight: "800", color: "#122033" },
 
   formCard: {
     backgroundColor: "#ffffff",
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
-    borderColor: "#e2e8f0",
+    borderColor: "#E5EBF1",
     marginBottom: 20,
   },
   label: { fontSize: 14, fontWeight: "600", color: "#334155", marginBottom: 6, marginTop: 10 },
-  fieldHelper: { fontSize: 11, color: "#64748b", marginBottom: 8 },
+  fieldHelper: { fontSize: 11, color: "#65758A", marginBottom: 8 },
   input: {
-    backgroundColor: "#f8fafc",
+    backgroundColor: "#F7F9FC",
     borderWidth: 1,
     borderColor: "#cbd5e1",
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 16,
-    color: "#0f172a",
+    color: "#122033",
     fontWeight: "500",
   },
   twoCol: { flexDirection: "row", gap: 10 },
@@ -689,7 +690,7 @@ const styles = StyleSheet.create({
   selectorPill: {
     flex: 1,
     minWidth: "45%",
-    backgroundColor: "#f8fafc",
+    backgroundColor: "#F7F9FC",
     borderWidth: 1,
     borderColor: "#cbd5e1",
     borderRadius: 8,
@@ -701,23 +702,23 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   selectorPillActive: {
-    backgroundColor: "#0284c7",
-    borderColor: "#0284c7",
+    backgroundColor: UI.primary,
+    borderColor: UI.primary,
   },
-  selectorPillText: { fontSize: 14, fontWeight: "500", color: "#475569" },
+  selectorPillText: { fontSize: 14, fontWeight: "500", color: "#526174" },
   selectorPillTextActive: { color: "#ffffff" },
 
   switchRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginVertical: 4 },
-  switchTitle: { fontSize: 15, fontWeight: "600", color: "#0f172a" },
-  switchSubtitle: { fontSize: 13, color: "#64748b", marginTop: 2, lineHeight: 15 },
-  divider: { height: 1, backgroundColor: "#f1f5f9", marginVertical: 14 },
+  switchTitle: { fontSize: 15, fontWeight: "600", color: "#122033" },
+  switchSubtitle: { fontSize: 13, color: "#65758A", marginTop: 2, lineHeight: 15 },
+  divider: { height: 1, backgroundColor: "#EAF6FA", marginVertical: 14 },
 
   conditionGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   conditionChip: {
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: "#f8fafc",
+    backgroundColor: "#F7F9FC",
     borderWidth: 1,
     borderColor: "#cbd5e1",
     borderRadius: 20,
@@ -725,21 +726,21 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   conditionChipActive: {
-    backgroundColor: "#f0f9ff",
-    borderColor: "#0284c7",
+    backgroundColor: "#EAF6FA",
+    borderColor: "#122033",
   },
-  conditionChipText: { fontSize: 12, fontWeight: "600", color: "#475569" },
-  conditionChipTextActive: { color: "#0284c7", fontWeight: "700" },
+  conditionChipText: { fontSize: 12, fontWeight: "600", color: "#526174" },
+  conditionChipTextActive: { color: "#122033", fontWeight: "700" },
 
   saveBtn: {
-    backgroundColor: "#0284c7",
+    backgroundColor: UI.primary,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     paddingVertical: 14,
-    borderRadius: 14,
+    borderRadius: 26,
     gap: 8,
-    shadowColor: "#0284c7",
+    shadowColor: "#122033",
     shadowOpacity: 0,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
@@ -752,23 +753,23 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
-    borderColor: "#e2e8f0",
+    borderColor: "#E5EBF1",
     marginTop: 16,
     gap: 12,
   },
   institutionGatewayTitle: {
     fontSize: 13,
     fontWeight: "800",
-    color: "#0f172a",
+    color: "#122033",
   },
   institutionGatewaySub: {
     fontSize: 11,
-    color: "#64748b",
+    color: "#65758A",
     marginTop: 3,
     lineHeight: 15,
   },
   institutionGatewayBtn: {
-    backgroundColor: "#0f172a",
+    backgroundColor: "#122033",
     paddingVertical: 10,
     paddingHorizontal: 14,
     borderRadius: 10,
@@ -784,37 +785,38 @@ const styles = StyleSheet.create({
   modalOverlay: { flex: 1, backgroundColor: "rgba(15, 23, 42, 0.6)", justifyContent: "flex-end" },
   modalContent: { backgroundColor: "#ffffff", borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, maxHeight: "85%" },
   modalHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 14 },
-  modalHeaderTitle: { fontSize: 16, fontWeight: "800", color: "#0f172a" },
+  modalHeaderTitle: { fontSize: 16, fontWeight: "800", color: "#122033" },
   privacyTrustBox: { flexDirection: "row", gap: 10, backgroundColor: "#ecfdf5", padding: 12, borderRadius: 10, marginBottom: 16 },
   privacyTrustTitle: { fontSize: 12, fontWeight: "800", color: "#065f46" },
   privacyTrustDesc: { fontSize: 11, color: "#047857", marginTop: 2, lineHeight: 15 },
-  settingsSectionTitle: { fontSize: 13, fontWeight: "800", color: "#0f172a", marginTop: 10, marginBottom: 8 },
-  consentRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: "#f1f5f9" },
+  settingsSectionTitle: { fontSize: 13, fontWeight: "800", color: "#122033", marginTop: 10, marginBottom: 8 },
+  consentRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: "#EAF6FA" },
   consentTitle: { fontSize: 15, fontWeight: "700", color: "#334155" },
-  consentDesc: { fontSize: 11, color: "#64748b", marginTop: 2, lineHeight: 14 },
-  policyRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: "#f1f5f9" },
-  policyTitle: { fontSize: 12, fontWeight: "700", color: "#0f172a" },
-  policyMeta: { fontSize: 10, color: "#64748b", marginTop: 1 },
-  closeModalBtn: { backgroundColor: "#0284c7", paddingVertical: 12, borderRadius: 10, alignItems: "center", marginTop: 18 },
+  consentDesc: { fontSize: 11, color: "#65758A", marginTop: 2, lineHeight: 14 },
+  policyRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: "#EAF6FA" },
+  policyTitle: { fontSize: 12, fontWeight: "700", color: "#122033" },
+  policyMeta: { fontSize: 10, color: "#65758A", marginTop: 1 },
+  closeModalBtn: { backgroundColor: "#122033", paddingVertical: 12, borderRadius: 10, alignItems: "center", marginTop: 18 },
   closeModalBtnText: { color: "#ffffff", fontSize: 14, fontWeight: "800" },
 });
 
 
 const overview = StyleSheet.create({
-  content: { padding: 18, paddingBottom: 32 },
+  content: { padding: UI.gutter, paddingTop: 12, paddingBottom: 32 },
   flex: { flex: 1, minWidth: 0 },
-  identity: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingTop: 8, paddingBottom: 24 },
-  avatar: { width: 54, height: 54, borderRadius: 27, backgroundColor: UI.primarySoft, justifyContent: 'center', alignItems: 'center' },
-  initials: { fontSize: 21, fontWeight: '600', color: UI.primary },
-  name: { fontSize: 22, fontWeight: '600', letterSpacing: -0.4, lineHeight: 29, color: UI.text },
-  secondary: { fontSize: 14, lineHeight: 21, color: UI.secondary, marginTop: 3 },
+  identity: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingTop: 8, paddingBottom: 28 },
+  avatar: { width: 72, height: 72, borderRadius: 36, backgroundColor: UI.primary, justifyContent: 'center', alignItems: 'center' },
+  initials: { fontSize: 25, fontWeight: '600', color: '#FFFFFF' },
+  name: { fontSize: 27, fontWeight: '700', letterSpacing: -0.9, lineHeight: 32, color: UI.text },
+  secondary: { fontSize: 13, lineHeight: 19, color: UI.secondary, marginTop: 3 },
   completion: { flexDirection: 'row', alignItems: 'center', gap: 11, padding: 15, backgroundColor: UI.primarySoft, borderRadius: 14 },
   checklist: { padding: 14, gap: 8 },
   checkItem: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  groupTitle: { fontSize: 14, fontWeight: '600', color: UI.secondary, marginTop: 24, marginBottom: 10 },
-  settings: { backgroundColor: UI.surface, borderRadius: 14, borderWidth: 1, borderColor: UI.border },
-  row: { minHeight: 82, paddingHorizontal: 14, paddingVertical: 16, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  rowTitle: { fontSize: 16, lineHeight: 22, fontWeight: '600', color: UI.text },
+  groupTitle: { fontSize: 20, lineHeight: 26, letterSpacing: -0.5, fontWeight: '700', color: UI.text, marginTop: 28, marginBottom: 10 },
+  settings: { backgroundColor: UI.surface },
+  row: { minHeight: 80, paddingHorizontal: 0, paddingVertical: 16, flexDirection: 'row', alignItems: 'center', gap: 14 },
+  rowTitle: { fontSize: 15, lineHeight: 21, fontWeight: '600', color: UI.text },
+  rowIcon: { width: 44, height: 44, borderRadius: 14, backgroundColor: UI.primarySoft, alignItems: 'center', justifyContent: 'center' },
   divider: { borderTopWidth: 1, borderTopColor: UI.border },
   demoAction: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start', marginTop: 18 },
   demoLink: { fontSize: 14, fontWeight: '600', color: UI.primary },

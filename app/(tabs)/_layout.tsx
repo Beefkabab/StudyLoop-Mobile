@@ -1,30 +1,32 @@
 import React from 'react';
 import { Tabs } from 'expo-router';
 import { View, Text, StyleSheet } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import Feather from '@expo/vector-icons/Feather';
 import { StudyStoreProvider } from '../../hooks/useStudyStore';
-import { StudyLoopLogo } from '../../components/StudyLoopLogo';
 import { NotificationBell } from '../../components/NotificationBell';
+import { useScreenInsets } from '../../components/screen-container';
 import LoginModal from '../../components/LoginModal';
 import { UI } from '../../constants/interface';
 
 function AppHeader({ title }: { title: string }) {
+  const insets = useScreenInsets();
+  const discover = title === 'Discover';
   return (
-    <SafeAreaView edges={['top', 'left', 'right']} style={styles.headerSafeArea}>
+    <View style={[styles.headerSafeArea, { paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }]}>
       <View style={styles.header}>
         <View style={styles.headerTitle}>
-          <StudyLoopLogo size={28} />
-          <Text accessibilityRole="header" style={styles.title}>{title}</Text>
+          <Text accessibilityRole="header" numberOfLines={1} style={discover ? styles.wordmark : styles.title}>{discover ? 'StudyLoop' : title}</Text>
+          {discover && <View style={styles.brandDot} />}
         </View>
         {title !== 'Institutions' && <NotificationBell />}
       </View>
-    </SafeAreaView>
+    </View>
   );
 }
 
 function TabsContent() {
-  const insets = useSafeAreaInsets();
+  const insets = useScreenInsets();
   const bottomPadding = Math.max(insets.bottom, 8);
   return (
     <>
@@ -37,20 +39,20 @@ function TabsContent() {
           backgroundColor: UI.surface,
           borderTopColor: UI.border,
           borderTopWidth: 1,
-          height: 64 + bottomPadding,
+          height: 60 + bottomPadding,
           paddingBottom: bottomPadding,
-          paddingTop: 7,
+          paddingTop: 6,
           elevation: 0,
           shadowOpacity: 0,
         },
         tabBarIconStyle: { height: 26 },
-        tabBarLabelStyle: { fontSize: 11, lineHeight: 16, fontWeight: '600', marginTop: 2, marginBottom: 0 },
+        tabBarLabelStyle: { fontSize: 10, lineHeight: 15, fontWeight: '600', marginTop: 2, marginBottom: 0 },
         sceneStyle: { backgroundColor: UI.background },
       }}>
-        <Tabs.Screen name="index" options={{ title: 'Discover', tabBarIcon: ({ color }) => <MaterialIcons name="explore" size={24} color={color} /> }} />
-        <Tabs.Screen name="applications" options={{ title: 'My Studies', tabBarIcon: ({ color }) => <MaterialIcons name="assignment-turned-in" size={24} color={color} /> }} />
-        <Tabs.Screen name="profile" options={{ title: 'Profile', tabBarIcon: ({ color }) => <MaterialIcons name="person-outline" size={25} color={color} /> }} />
-        <Tabs.Screen name="researcher" options={{ title: 'Institutions', tabBarIcon: ({ color }) => <MaterialIcons name="business" size={24} color={color} /> }} />
+        <Tabs.Screen name="index" options={{ title: 'Discover', tabBarIcon: ({ color, focused }) => focused ? <MaterialIcons name="explore" size={25} color={color} /> : <Feather name="compass" size={24} color={color} /> }} />
+        <Tabs.Screen name="applications" options={{ title: 'My Studies', tabBarIcon: ({ color, focused }) => focused ? <MaterialIcons name="assignment" size={25} color={color} /> : <Feather name="clipboard" size={24} color={color} /> }} />
+        <Tabs.Screen name="profile" options={{ title: 'Profile', tabBarIcon: ({ color, focused }) => focused ? <MaterialIcons name="person" size={26} color={color} /> : <Feather name="user" size={24} color={color} /> }} />
+        <Tabs.Screen name="researcher" options={{ title: 'Institutions', tabBarIcon: ({ color }) => <MaterialIcons name="business" size={25} color={color} /> }} />
       </Tabs>
       <LoginModal />
     </>
@@ -63,7 +65,9 @@ export default function TabLayout() {
 
 const styles = StyleSheet.create({
   headerSafeArea: { backgroundColor: UI.surface },
-  header: { height: 60, paddingLeft: UI.gutter, paddingRight: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: UI.border },
-  headerTitle: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  title: { fontSize: 24, fontWeight: '700', letterSpacing: -0.6, color: UI.text },
+  header: { height: 62, paddingLeft: UI.gutter, paddingRight: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  headerTitle: { flexDirection: 'row', alignItems: 'baseline', flex: 1, minWidth: 0, gap: 3 },
+  wordmark: { fontSize: 25, lineHeight: 32, fontWeight: '800', letterSpacing: -1.1, color: UI.text },
+  brandDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: UI.accent },
+  title: { fontSize: 30, lineHeight: 36, fontWeight: '700', letterSpacing: -1.1, color: UI.text },
 });

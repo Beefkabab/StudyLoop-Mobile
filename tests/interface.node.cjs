@@ -91,3 +91,22 @@ test('Presentation guard allows explicit investigator or coordinator demo identi
   assert.equal(hasInstitutionWorkspace('pi', { id: 'demo' }), true);
   assert.equal(hasInstitutionWorkspace('coordinator', { id: 'demo' }), true);
 });
+
+const { resolveInterfaceInsets } = require(path.join(output, 'interface.js'));
+
+test('Native and standalone browser insets remain exact without synthetic status-bar padding', () => {
+  const zero = { top: 0, bottom: 0, left: 0, right: 0 };
+  const native = { top: 59, bottom: 34, left: 0, right: 0 };
+  assert.equal(resolveInterfaceInsets(zero, false), zero);
+  assert.equal(resolveInterfaceInsets(native, false), native);
+});
+
+test('Framed mobile preview reserves status-bar space when no parent insets arrive', () => {
+  assert.deepEqual(resolveInterfaceInsets({ top: 0, bottom: 0, left: 0, right: 0 }, true), { top: 54, bottom: 20, left: 0, right: 0 });
+});
+
+test('Framed preview preserves larger device insets and side cutouts rather than adding padding twice', () => {
+  const native = { top: 59, bottom: 34, left: 8, right: 9 };
+  assert.deepEqual(resolveInterfaceInsets(native, true), native);
+  assert.deepEqual(native, { top: 59, bottom: 34, left: 8, right: 9 });
+});

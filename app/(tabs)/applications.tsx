@@ -10,9 +10,8 @@ import {
   Modal,
   TextInput,
 } from "react-native";
-import { ScreenContainer } from '../../components/screen-container';
+import { ScreenContainer, useScreenInsets } from '../../components/screen-container';
 import { UI } from '../../constants/interface';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useRouter } from "expo-router";
 import { useStudyStore, StudyWithMatch } from "../../hooks/useStudyStore";
@@ -28,16 +27,16 @@ const statusConfig: Record<
   pre_screening: { label: "Pre-Screening", bg: "#f5f3ff", text: "#7c3aed", border: "#ddd6fe" },
   eligible_next_step: { label: "Eligible for Next Step", bg: "#ecfdf5", text: "#059669", border: "#a7f3d0" },
   enrolled: { label: "Enrolled in Trial", bg: "#f0fdf4", text: "#16a34a", border: "#bbf7d0" },
-  completed: { label: "Completed Protocol", bg: "#f8fafc", text: "#0f172a", border: "#cbd5e1" },
-  not_selected: { label: "Not Selected", bg: "#f8fafc", text: "#64748b", border: "#e2e8f0" },
+  completed: { label: "Completed Protocol", bg: "#F7F9FC", text: "#122033", border: "#cbd5e1" },
+  not_selected: { label: "Not Selected", bg: "#F7F9FC", text: "#65758A", border: "#E5EBF1" },
   withdrawn: { label: "Withdrawn", bg: "#fef2f2", text: "#dc2626", border: "#fecaca" },
-  study_closed: { label: "Recruitment Closed", bg: "#f8fafc", text: "#64748b", border: "#e2e8f0" },
-  draft: { label: "Draft", bg: "#f1f5f9", text: "#475569", border: "#cbd5e1" },
+  study_closed: { label: "Recruitment Closed", bg: "#F7F9FC", text: "#65758A", border: "#E5EBF1" },
+  draft: { label: "Draft", bg: "#EAF6FA", text: "#526174", border: "#cbd5e1" },
   // Legacy mappings
   screener_passed: { label: "Qualified Site Handoff", bg: "#ecfdf5", text: "#059669", border: "#a7f3d0" },
-  scheduled: { label: "Initial Visit Booked", bg: "#f0f9ff", text: "#0284c7", border: "#bae6fd" },
+  scheduled: { label: "Initial Visit Booked", bg: "#EAF6FA", text: "#122033", border: "#bae6fd" },
   pending_contact: { label: "Coordinator Review", bg: "#fffbeb", text: "#d97706", border: "#fde68a" },
-  screened_out: { label: "Protocol Excluded", bg: "#f8fafc", text: "#64748b", border: "#e2e8f0" },
+  screened_out: { label: "Protocol Excluded", bg: "#F7F9FC", text: "#65758A", border: "#E5EBF1" },
 };
 
 const NEXT_STEP_GUIDE: Record<string, string> = {
@@ -64,7 +63,7 @@ const WITHDRAW_REASONS = [
 
 export default function ApplicationsScreen() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
+  const insets = useScreenInsets();
   const {
     inProgressApplications,
     activeApplications,
@@ -117,7 +116,7 @@ export default function ApplicationsScreen() {
     setWithdrawModalApp(null);
     Alert.alert(
       "Application Withdrawn",
-      "Your application was respectfully withdrawn. We've suggested top alternative studies below."
+      "The sample application was withdrawn for this demo session only. No real coordinator has been notified."
     );
   };
 
@@ -141,6 +140,7 @@ export default function ApplicationsScreen() {
         <View style={styles.tabBar}>
           <TouchableOpacity
             accessibilityRole="button"
+            accessibilityState={{ selected: activeTab === "lifecycle" }}
             style={[styles.tabBtn, activeTab === "lifecycle" && styles.tabBtnActive]}
             onPress={() => setActiveTab("lifecycle")}
           >
@@ -151,6 +151,7 @@ export default function ApplicationsScreen() {
 
           <TouchableOpacity
             accessibilityRole="button"
+            accessibilityState={{ selected: activeTab === "tasks" }}
             style={[styles.tabBtn, activeTab === "tasks" && styles.tabBtnActive]}
             onPress={() => setActiveTab("tasks")}
           >
@@ -161,6 +162,7 @@ export default function ApplicationsScreen() {
 
           <TouchableOpacity
             accessibilityRole="button"
+            accessibilityState={{ selected: activeTab === "saved" }}
             style={[styles.tabBtn, activeTab === "saved" && styles.tabBtnActive]}
             onPress={() => setActiveTab("saved")}
           >
@@ -174,16 +176,14 @@ export default function ApplicationsScreen() {
       {/* Tab 1: Participant Lifecycle Platform (4 Sections) */}
       {activeTab === "lifecycle" && (
         <ScrollView contentContainerStyle={styles.listContent} showsVerticalScrollIndicator={false}>
-          <Text style={consumerStyles.demoNote}>Demo applications · final eligibility is confirmed by the study team.</Text>
+          <Text style={consumerStyles.intro}>Your next step, all in one place.</Text>
 
           {/* ================= SECTION 1: IN PROGRESS ================= */}
           <View style={styles.sectionHeadingRow}>
             <View style={styles.sectionDotInProgress} />
-            <Text style={styles.sectionHeading}>In Progress ({inProgressApplications.length})</Text>
+            <Text style={styles.sectionHeading}>In progress · {inProgressApplications.length}</Text>
           </View>
-          <Text style={styles.sectionSub}>
-            Applications under active coordinator review, pre-screening, or requiring your input.
-          </Text>
+
 
           {inProgressApplications.length === 0 ? (
             <View style={styles.emptyCard}>
@@ -211,11 +211,12 @@ export default function ApplicationsScreen() {
                   </View>
                   <Text style={consumerStyles.title}>{app.studyTitle}</Text>
                   <Text style={consumerStyles.sponsor}>{app.sponsorName}</Text>
-                  <Text style={consumerStyles.note}>{app.participantFacingNote || NEXT_STEP_GUIDE[app.status] || 'Your application is being reviewed.'}</Text>
+                  <Text numberOfLines={2} style={consumerStyles.note}>{app.participantFacingNote || NEXT_STEP_GUIDE[app.status] || 'Your application is being reviewed.'}</Text>
                   {appTasks.length > 0 && <View style={consumerStyles.task}>
-                    <Text style={consumerStyles.taskTitle}>{appTasks[0].title}</Text>
+                    <Text style={consumerStyles.nextLabel}>NEXT STEP</Text>
+                    <Text numberOfLines={2} style={consumerStyles.taskTitle}>{appTasks[0].title}</Text>
                     {!!appTasks[0].dueDate && <Text style={consumerStyles.sponsor}>Due: {appTasks[0].dueDate}</Text>}
-                    <TouchableOpacity accessibilityRole="button" style={consumerStyles.taskButton} onPress={() => setSelectedTask(appTasks[0])}><Text style={consumerStyles.taskButtonText}>Review task</Text><MaterialIcons name="arrow-forward" size={18} color={UI.primary} /></TouchableOpacity>
+                    <TouchableOpacity accessibilityRole="button" style={consumerStyles.taskButton} onPress={() => setSelectedTask(appTasks[0])}><Text style={consumerStyles.taskButtonText}>Review task</Text><MaterialIcons name="arrow-forward" size={18} color="#FFFFFF" /></TouchableOpacity>
                   </View>}
                   <View style={consumerStyles.footer}>
                     <TouchableOpacity accessibilityRole="button" style={consumerStyles.linkButton} onPress={() => setContactModalApp(app)}><Text style={consumerStyles.link}>Message team</Text></TouchableOpacity>
@@ -281,7 +282,7 @@ export default function ApplicationsScreen() {
 
           {/* ================= SECTION 3: RECOMMENDED FOR YOU ================= */}
           <View style={[styles.sectionHeadingRow, { marginTop: 24 }]}>
-            <MaterialIcons name="auto-awesome" size={18} color="#0284c7" />
+            <MaterialIcons name="auto-awesome" size={18} color="#122033" />
             <Text style={styles.sectionHeading}>Recommended for You ({recommendedStudies.length})</Text>
           </View>
           <Text style={styles.sectionSub}>
@@ -292,7 +293,7 @@ export default function ApplicationsScreen() {
             <View key={study.id} style={styles.recCard}>
               <View style={styles.recTopRow}>
                 <View style={styles.recMatchBadge}>
-                  <MaterialIcons name="auto-awesome" size={12} color="#0284c7" />
+                  <MaterialIcons name="auto-awesome" size={12} color="#122033" />
                   <Text style={styles.recMatchText}>Suggested study</Text>
                 </View>
                 <Text style={styles.recPay}>${study.compensationAmount}</Text>
@@ -315,14 +316,14 @@ export default function ApplicationsScreen() {
                 onPress={() => router.push({ pathname: "/(tabs)", params: { study: study.id } })}
               >
                 <Text style={styles.recApplyBtnText}>View study</Text>
-                <MaterialIcons name="arrow-forward" size={13} color="#0284c7" />
+                <MaterialIcons name="arrow-forward" size={13} color="#122033" />
               </TouchableOpacity>
             </View>
           ))}
 
           {/* ================= SECTION 4: STUDY HISTORY ================= */}
           <View style={[styles.sectionHeadingRow, { marginTop: 24 }]}>
-            <MaterialIcons name="history" size={18} color="#64748b" />
+            <MaterialIcons name="history" size={18} color="#65758A" />
             <Text style={styles.sectionHeading}>Study History ({historyApplications.length})</Text>
           </View>
           <Text style={styles.sectionSub}>
@@ -352,7 +353,7 @@ export default function ApplicationsScreen() {
 
                   {/* Respectful guidance */}
                   <View style={styles.historyGuidanceBox}>
-                    <MaterialIcons name="info-outline" size={13} color="#64748b" />
+                    <MaterialIcons name="info-outline" size={13} color="#65758A" />
                     <Text style={styles.historyGuidanceText}>
                       {app.participantFacingNote ||
                         NEXT_STEP_GUIDE[app.status] ||
@@ -371,13 +372,14 @@ export default function ApplicationsScreen() {
                     style={styles.historyExploreBtn}
                     onPress={() => router.push("/(tabs)")}
                   >
-                    <MaterialIcons name="explore" size={13} color="#0284c7" />
+                    <MaterialIcons name="explore" size={13} color="#122033" />
                     <Text style={styles.historyExploreBtnText}>Browse Active Alternatives in Discover</Text>
                   </TouchableOpacity>
                 </View>
               );
             })
           )}
+          <Text style={consumerStyles.demoNote}>Demo applications · final eligibility is confirmed by the study team.</Text>
         </ScrollView>
       )}
 
@@ -420,7 +422,7 @@ export default function ApplicationsScreen() {
                   <View style={styles.taskFooter}>
                     {t.dueDate && (
                       <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-                        <MaterialIcons name="schedule" size={12} color="#64748b" />
+                        <MaterialIcons name="schedule" size={12} color="#65758A" />
                         <Text style={styles.taskDueText}>Due: {t.dueDate}</Text>
                       </View>
                     )}
@@ -451,7 +453,7 @@ export default function ApplicationsScreen() {
                 <MaterialIcons
                   name={rem.isCompleted ? "check-box" : "check-box-outline-blank"}
                   size={22}
-                  color={rem.isCompleted ? "#16a34a" : "#0284c7"}
+                  color={rem.isCompleted ? "#16a34a" : "#122033"}
                 />
                 <View style={{ flex: 1, marginLeft: 10 }}>
                   <Text style={[styles.reminderTitle, rem.isCompleted && styles.reminderTitleDone]}>
@@ -461,7 +463,7 @@ export default function ApplicationsScreen() {
                 </View>
               </View>
               <View style={styles.scheduleRow}>
-                <MaterialIcons name="alarm" size={13} color="#64748b" />
+                <MaterialIcons name="alarm" size={13} color="#65758A" />
                 <Text style={styles.scheduleTime}>{rem.scheduledFor}</Text>
               </View>
               <Text style={styles.reminderNotes}>{rem.notes}</Text>
@@ -491,7 +493,7 @@ export default function ApplicationsScreen() {
                     <Text style={styles.savedSponsor}>{item.sponsorName} • {item.city}, {item.state}</Text>
                   </View>
                   <TouchableOpacity onPress={() => toggleSaveStudy(item.id)} style={{ padding: 4 }}>
-                    <MaterialIcons name="bookmark" size={22} color="#0284c7" />
+                    <MaterialIcons name="bookmark" size={22} color="#122033" />
                   </TouchableOpacity>
                 </View>
                 <View style={styles.savedDetailsRow}>
@@ -503,7 +505,7 @@ export default function ApplicationsScreen() {
                   onPress={() => router.push({ pathname: "/(tabs)", params: { study: item.id } })}
                 >
                   <Text style={styles.savedScreenBtnText}>View study</Text>
-                  <MaterialIcons name="arrow-forward" size={14} color="#0284c7" />
+                  <MaterialIcons name="arrow-forward" size={14} color="#122033" />
                 </TouchableOpacity>
               </View>
             ))
@@ -517,15 +519,15 @@ export default function ApplicationsScreen() {
           <View style={[styles.modalContent, { paddingBottom: Math.max(insets.bottom, 20) }]}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalHeaderTitle}>Participant Task</Text>
-              <TouchableOpacity onPress={() => setSelectedTask(null)}>
-                <MaterialIcons name="close" size={20} color="#64748b" />
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close task" style={{width: 44, height: 44, alignItems: "center", justifyContent: "center"}} onPress={() => setSelectedTask(null)}>
+                <MaterialIcons name="close" size={20} color="#65758A" />
               </TouchableOpacity>
             </View>
 
             {selectedTask && (
               <ScrollView showsVerticalScrollIndicator={false}>
                 <View style={styles.taskModalTypeBadge}>
-                  <MaterialIcons name="assignment" size={14} color="#0284c7" />
+                  <MaterialIcons name="assignment" size={14} color="#122033" />
                   <Text style={styles.taskModalTypeText}>
                     {selectedTask.taskType.replace(/_/g, " ").toUpperCase()}
                   </Text>
@@ -575,8 +577,8 @@ export default function ApplicationsScreen() {
           <View style={[styles.modalContent, { paddingBottom: Math.max(insets.bottom, 20) }]}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalHeaderTitle}>Withdraw Application</Text>
-              <TouchableOpacity onPress={() => setWithdrawModalApp(null)}>
-                <MaterialIcons name="close" size={20} color="#64748b" />
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close withdrawal" style={{width: 44, height: 44, alignItems: "center", justifyContent: "center"}} onPress={() => setWithdrawModalApp(null)}>
+                <MaterialIcons name="close" size={20} color="#65758A" />
               </TouchableOpacity>
             </View>
 
@@ -600,7 +602,7 @@ export default function ApplicationsScreen() {
                     <MaterialIcons
                       name={selectedWithdrawReason === r ? "radio-button-checked" : "radio-button-unchecked"}
                       size={18}
-                      color={selectedWithdrawReason === r ? "#0284c7" : "#64748b"}
+                      color={selectedWithdrawReason === r ? "#122033" : "#65758A"}
                     />
                     <Text
                       style={[
@@ -615,7 +617,7 @@ export default function ApplicationsScreen() {
 
                 <View style={styles.withdrawNoteBox}>
                   <Text style={styles.withdrawNoteText}>
-                    Withdrawing will respectfully notify the coordinator and release your interview slot. You can still apply to other studies at any time.
+                    This withdraws the sample application in this demo session only. No real coordinator is notified or interview slot released. You can still explore other studies.
                   </Text>
                 </View>
 
@@ -646,15 +648,15 @@ export default function ApplicationsScreen() {
           <View style={[styles.modalContent, { paddingBottom: Math.max(insets.bottom, 20) }]}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalHeaderTitle}>Message Study Coordinator</Text>
-              <TouchableOpacity onPress={() => setContactModalApp(null)}>
-                <MaterialIcons name="close" size={20} color="#64748b" />
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close message" style={{width: 44, height: 44, alignItems: "center", justifyContent: "center"}} onPress={() => setContactModalApp(null)}>
+                <MaterialIcons name="close" size={20} color="#65758A" />
               </TouchableOpacity>
             </View>
 
             {contactModalApp && (
               <ScrollView showsVerticalScrollIndicator={false}>
                 <View style={styles.coordinatorInfoCard}>
-                  <MaterialIcons name="person" size={24} color="#0284c7" />
+                  <MaterialIcons name="person" size={24} color="#122033" />
                   <View style={{ flex: 1 }}>
                     <Text style={styles.coordinatorInfoName}>
                       {contactModalApp.assignedCoordinatorName || "Sarah Lindquist, CRC"}
@@ -693,47 +695,22 @@ export default function ApplicationsScreen() {
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: "#f8fafc" },
+  safeArea: { flex: 1, backgroundColor: "#F7F9FC" },
 
-  tabBarContainer: {
-    backgroundColor: "#ffffff",
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: "#e2e8f0",
-  },
-  tabBar: {
-    flexDirection: "row",
-    backgroundColor: "#f1f5f9",
-    borderRadius: 12,
-    padding: 3,
-  },
-  tabBtn: {
-    flex: 1,
-    paddingVertical: 10,
-    minHeight: 44,
-    justifyContent: "center",
-    borderRadius: 9,
-    alignItems: "center",
-  },
-  tabBtnActive: {
-    backgroundColor: "#ffffff",
-    shadowColor: "#0f172a",
-    shadowOpacity: 0.08,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 1 },
-  },
-  tabBtnText: { fontSize: 13, fontWeight: "600", color: "#64748b" },
-  tabBtnTextActive: { color: "#0f172a", fontWeight: "600" },
-
-  listContent: { padding: 16, paddingBottom: 40 },
+  tabBarContainer: { backgroundColor: UI.surface, paddingHorizontal: UI.gutter, borderBottomWidth: 1, borderBottomColor: UI.border },
+  tabBar: { flexDirection: 'row', gap: 12 },
+  tabBtn: { flex: 1, minHeight: 50, paddingVertical: 12, justifyContent: 'center', alignItems: 'center', borderBottomWidth: 3, borderBottomColor: 'transparent' },
+  tabBtnActive: { borderBottomColor: UI.primary },
+  tabBtnText: { fontSize: 12, lineHeight: 18, fontWeight: '500', color: UI.muted },
+  tabBtnTextActive: { color: UI.primary, fontWeight: '700' },
+  listContent: { padding: UI.gutter, paddingBottom: 36 },
 
   /* Trust Banner */
   disclaimerBanner: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    backgroundColor: "#f0f9ff",
+    backgroundColor: "#EAF6FA",
     borderWidth: 1,
     borderColor: "#bae6fd",
     padding: 10,
@@ -743,11 +720,11 @@ const styles = StyleSheet.create({
   disclaimerText: { fontSize: 11, color: "#0369a1", flex: 1, lineHeight: 15 },
 
   /* Section Headings */
-  sectionHeadingRow: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 2 },
-  sectionDotInProgress: { width: 8, height: 8, borderRadius: 4, backgroundColor: "#0284c7" },
+  sectionHeadingRow: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 14 },
+  sectionDotInProgress: { width: 0, height: 0 },
   sectionDotActive: { width: 8, height: 8, borderRadius: 4, backgroundColor: "#16a34a" },
-  sectionHeading: { fontSize: 16, fontWeight: "600", color: "#0f172a" },
-  sectionSub: { fontSize: 12, color: "#64748b", marginBottom: 12 },
+  sectionHeading: { fontSize: 20, lineHeight: 26, letterSpacing: -0.5, fontWeight: "700", color: UI.text },
+  sectionSub: { fontSize: 12, color: "#65758A", marginBottom: 12 },
 
   /* Empty States */
   emptyCard: {
@@ -756,11 +733,11 @@ const styles = StyleSheet.create({
     padding: 24,
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#e2e8f0",
+    borderColor: "#E5EBF1",
     marginBottom: 12,
   },
-  emptyTitle: { fontSize: 14, fontWeight: "600", color: "#0f172a", marginTop: 8 },
-  emptySub: { fontSize: 11, color: "#64748b", textAlign: "center", marginTop: 4, lineHeight: 15 },
+  emptyTitle: { fontSize: 14, fontWeight: "600", color: "#122033", marginTop: 8 },
+  emptySub: { fontSize: 11, color: "#65758A", textAlign: "center", marginTop: 4, lineHeight: 15 },
 
   /* In Progress Cards */
   appCard: {
@@ -768,9 +745,9 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     padding: 14,
     borderWidth: 1,
-    borderColor: "#e2e8f0",
+    borderColor: "#E5EBF1",
     marginBottom: 12,
-    shadowColor: "#0f172a",
+    shadowColor: "#122033",
     shadowOpacity: 0.04,
     shadowRadius: 6,
     shadowOffset: { width: 0, height: 2 },
@@ -788,18 +765,18 @@ const styles = StyleSheet.create({
   },
   statusBadgeText: { fontSize: 10, fontWeight: "600", textTransform: "uppercase" },
   appPay: { fontSize: 16, fontWeight: "900", color: "#059669" },
-  appTitle: { fontSize: 15, fontWeight: "600", color: "#0f172a", lineHeight: 20 },
-  appSponsor: { fontSize: 11, color: "#64748b", marginTop: 2, marginBottom: 8 },
+  appTitle: { fontSize: 15, fontWeight: "600", color: "#122033", lineHeight: 20 },
+  appSponsor: { fontSize: 11, color: "#65758A", marginTop: 2, marginBottom: 8 },
 
   guideBox: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: "#f8fafc",
+    backgroundColor: "#F7F9FC",
     padding: 8,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#e2e8f0",
+    borderColor: "#E5EBF1",
     marginBottom: 8,
   },
   guideText: { fontSize: 11, color: "#334155", flex: 1, lineHeight: 15 },
@@ -809,12 +786,12 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: "#f1f5f9",
+    backgroundColor: "#EAF6FA",
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
   },
-  waitingFlagText: { fontSize: 10, fontWeight: "700", color: "#475569" },
+  waitingFlagText: { fontSize: 10, fontWeight: "700", color: "#526174" },
   actionFlag: {
     flexDirection: "row",
     alignItems: "center",
@@ -834,10 +811,10 @@ const styles = StyleSheet.create({
     padding: 8,
     borderRadius: 8,
     borderLeftWidth: 3,
-    borderLeftColor: "#0284c7",
+    borderLeftColor: "#122033",
     marginBottom: 10,
   },
-  notesLabel: { fontSize: 10, fontWeight: "600", color: "#0f172a" },
+  notesLabel: { fontSize: 10, fontWeight: "600", color: "#122033" },
   notesText: { fontSize: 11, color: "#334155", marginTop: 1, lineHeight: 15 },
 
   taskAlertBox: {
@@ -870,11 +847,11 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
     borderTopWidth: 1,
-    borderTopColor: "#f1f5f9",
+    borderTopColor: "#EAF6FA",
     paddingTop: 8,
   },
   contactBtn: { flexDirection: "row", alignItems: "center", gap: 4 },
-  contactBtnText: { fontSize: 11, fontWeight: "700", color: "#0284c7" },
+  contactBtnText: { fontSize: 11, fontWeight: "700", color: "#122033" },
   withdrawBtn: { padding: 4 },
   withdrawBtnText: { fontSize: 11, fontWeight: "600", color: "#94a3b8" },
 
@@ -903,13 +880,13 @@ const styles = StyleSheet.create({
   },
   enrolledBadgeText: { fontSize: 10, fontWeight: "600", color: "#16a34a" },
   activePay: { fontSize: 16, fontWeight: "900", color: "#059669" },
-  activeTitle: { fontSize: 15, fontWeight: "600", color: "#0f172a" },
-  activeSponsor: { fontSize: 11, color: "#64748b", marginTop: 2 },
+  activeTitle: { fontSize: 15, fontWeight: "600", color: "#122033" },
+  activeSponsor: { fontSize: 11, color: "#65758A", marginTop: 2 },
   activeMilestoneRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 8 },
   activeMilestoneText: { fontSize: 12, fontWeight: "700", color: "#16a34a" },
-  activeNote: { fontSize: 11, color: "#475569", marginTop: 6, lineHeight: 15 },
+  activeNote: { fontSize: 11, color: "#526174", marginTop: 6, lineHeight: 15 },
   activeContactBtn: {
-    backgroundColor: "#0f172a",
+    backgroundColor: "#122033",
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -926,7 +903,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     padding: 14,
     borderWidth: 1,
-    borderColor: "#e2e8f0",
+    borderColor: "#E5EBF1",
     marginBottom: 10,
   },
   recTopRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 6 },
@@ -934,17 +911,17 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: "#f0f9ff",
+    backgroundColor: "#EAF6FA",
     paddingHorizontal: 7,
     paddingVertical: 2.5,
     borderRadius: 6,
     borderWidth: 1,
     borderColor: "#bae6fd",
   },
-  recMatchText: { fontSize: 10, fontWeight: "600", color: "#0284c7" },
+  recMatchText: { fontSize: 10, fontWeight: "600", color: "#122033" },
   recPay: { fontSize: 15, fontWeight: "900", color: "#059669" },
-  recTitle: { fontSize: 14, fontWeight: "600", color: "#0f172a" },
-  recSponsor: { fontSize: 11, color: "#64748b", marginTop: 2 },
+  recTitle: { fontSize: 14, fontWeight: "600", color: "#122033" },
+  recSponsor: { fontSize: 11, color: "#65758A", marginTop: 2 },
   matchReasonRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 6 },
   matchReasonText: { fontSize: 11, color: "#059669", fontWeight: "600" },
   recApplyBtn: {
@@ -952,14 +929,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 4,
-    backgroundColor: "#f8fafc",
+    backgroundColor: "#F7F9FC",
     borderWidth: 1,
-    borderColor: "#e2e8f0",
+    borderColor: "#E5EBF1",
     paddingVertical: 7,
     borderRadius: 8,
     marginTop: 8,
   },
-  recApplyBtnText: { fontSize: 11, fontWeight: "700", color: "#0284c7" },
+  recApplyBtnText: { fontSize: 11, fontWeight: "700", color: "#122033" },
 
   /* History Card */
   historyCard: {
@@ -967,23 +944,23 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     padding: 14,
     borderWidth: 1,
-    borderColor: "#e2e8f0",
+    borderColor: "#E5EBF1",
     marginBottom: 10,
     opacity: 0.9,
   },
   historyCardTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 6 },
-  historyPay: { fontSize: 14, fontWeight: "700", color: "#64748b" },
+  historyPay: { fontSize: 14, fontWeight: "700", color: "#65758A" },
   historyTitle: { fontSize: 14, fontWeight: "600", color: "#334155" },
   historySponsor: { fontSize: 11, color: "#94a3b8", marginTop: 2 },
   historyGuidanceBox: {
     flexDirection: "row",
     gap: 6,
-    backgroundColor: "#f8fafc",
+    backgroundColor: "#F7F9FC",
     padding: 8,
     borderRadius: 8,
     marginTop: 8,
   },
-  historyGuidanceText: { fontSize: 11, color: "#64748b", flex: 1, lineHeight: 15 },
+  historyGuidanceText: { fontSize: 11, color: "#65758A", flex: 1, lineHeight: 15 },
   withdrawalReasonText: { fontSize: 10, fontStyle: "italic", color: "#94a3b8", marginTop: 4 },
   historyExploreBtn: {
     flexDirection: "row",
@@ -992,13 +969,13 @@ const styles = StyleSheet.create({
     marginTop: 8,
     paddingTop: 8,
     borderTopWidth: 1,
-    borderTopColor: "#f1f5f9",
+    borderTopColor: "#EAF6FA",
   },
-  historyExploreBtnText: { fontSize: 11, fontWeight: "700", color: "#0284c7" },
+  historyExploreBtnText: { fontSize: 11, fontWeight: "700", color: "#122033" },
 
   /* Tasks tab */
-  tabIntroTitle: { fontSize: 16, fontWeight: "600", color: "#0f172a" },
-  tabIntroSubtitle: { fontSize: 12, color: "#64748b", marginTop: 2, marginBottom: 14 },
+  tabIntroTitle: { fontSize: 16, fontWeight: "600", color: "#122033" },
+  tabIntroSubtitle: { fontSize: 12, color: "#65758A", marginTop: 2, marginBottom: 14 },
   taskCard: {
     backgroundColor: "#ffffff",
     borderRadius: 12,
@@ -1007,98 +984,100 @@ const styles = StyleSheet.create({
     borderColor: "#fed7aa",
     marginBottom: 10,
   },
-  taskCardDone: { backgroundColor: "#f8fafc", borderColor: "#e2e8f0", opacity: 0.8 },
+  taskCardDone: { backgroundColor: "#F7F9FC", borderColor: "#E5EBF1", opacity: 0.8 },
   taskCardTop: { flexDirection: "row", alignItems: "flex-start" },
-  taskTitle: { fontSize: 13, fontWeight: "600", color: "#0f172a" },
-  taskTitleDone: { textDecorationLine: "line-through", color: "#64748b" },
-  taskDesc: { fontSize: 11, color: "#475569", marginTop: 2, lineHeight: 15 },
+  taskTitle: { fontSize: 13, fontWeight: "600", color: "#122033" },
+  taskTitleDone: { textDecorationLine: "line-through", color: "#65758A" },
+  taskDesc: { fontSize: 11, color: "#526174", marginTop: 2, lineHeight: 15 },
   taskFooter: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 8 },
-  taskDueText: { fontSize: 10, color: "#64748b" },
+  taskDueText: { fontSize: 10, color: "#65758A" },
   taskActionBadge: { backgroundColor: "#ea580c", paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 },
   taskActionBadgeText: { fontSize: 9, fontWeight: "600", color: "#ffffff" },
   taskCompletedText: { fontSize: 10, color: "#16a34a", fontWeight: "700" },
 
   /* Reminder card */
-  reminderCard: { backgroundColor: "#ffffff", borderRadius: 12, padding: 12, borderWidth: 1, borderColor: "#e2e8f0", marginBottom: 10 },
-  reminderCardDone: { backgroundColor: "#f8fafc", opacity: 0.7 },
+  reminderCard: { backgroundColor: "#ffffff", borderRadius: 12, padding: 12, borderWidth: 1, borderColor: "#E5EBF1", marginBottom: 10 },
+  reminderCardDone: { backgroundColor: "#F7F9FC", opacity: 0.7 },
   reminderTop: { flexDirection: "row", alignItems: "flex-start" },
-  reminderTitle: { fontSize: 13, fontWeight: "600", color: "#0f172a" },
-  reminderTitleDone: { textDecorationLine: "line-through", color: "#64748b" },
-  reminderStudy: { fontSize: 11, color: "#64748b" },
+  reminderTitle: { fontSize: 13, fontWeight: "600", color: "#122033" },
+  reminderTitleDone: { textDecorationLine: "line-through", color: "#65758A" },
+  reminderStudy: { fontSize: 11, color: "#65758A" },
   scheduleRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 6 },
-  scheduleTime: { fontSize: 11, fontWeight: "700", color: "#0284c7" },
-  reminderNotes: { fontSize: 11, color: "#64748b", marginTop: 4, lineHeight: 14 },
+  scheduleTime: { fontSize: 11, fontWeight: "700", color: "#122033" },
+  reminderNotes: { fontSize: 11, color: "#65758A", marginTop: 4, lineHeight: 14 },
 
   /* Saved Card */
-  savedCard: { backgroundColor: "#ffffff", borderRadius: 14, padding: 14, borderWidth: 1, borderColor: "#e2e8f0", marginBottom: 12 },
+  savedCard: { backgroundColor: "#ffffff", borderRadius: 14, padding: 14, borderWidth: 1, borderColor: "#E5EBF1", marginBottom: 12 },
   savedCardTop: { flexDirection: "row", justifyContent: "space-between" },
-  savedTitle: { fontSize: 14, fontWeight: "600", color: "#0f172a" },
-  savedSponsor: { fontSize: 11, color: "#64748b", marginTop: 2 },
+  savedTitle: { fontSize: 14, fontWeight: "600", color: "#122033" },
+  savedSponsor: { fontSize: 11, color: "#65758A", marginTop: 2 },
   savedDetailsRow: { flexDirection: "row", gap: 12, alignItems: "center", marginVertical: 10 },
   savedPay: { fontSize: 15, fontWeight: "900", color: "#059669" },
-  savedMatch: { fontSize: 11, fontWeight: "600", color: "#0284c7", backgroundColor: "#f0f9ff", paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 },
-  savedCommitment: { fontSize: 11, color: "#64748b" },
-  savedScreenBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4, borderTopWidth: 1, borderTopColor: "#f1f5f9", paddingTop: 10 },
-  savedScreenBtnText: { fontSize: 12, fontWeight: "700", color: "#0284c7" },
+  savedMatch: { fontSize: 11, fontWeight: "600", color: "#122033", backgroundColor: "#EAF6FA", paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 },
+  savedCommitment: { fontSize: 11, color: "#65758A" },
+  savedScreenBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4, borderTopWidth: 1, borderTopColor: "#EAF6FA", paddingTop: 10 },
+  savedScreenBtnText: { fontSize: 12, fontWeight: "700", color: "#122033" },
 
   /* Modals */
   modalOverlay: { flex: 1, backgroundColor: "rgba(15, 23, 42, 0.6)", justifyContent: "flex-end" },
   modalContent: { backgroundColor: "#ffffff", borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, maxHeight: "85%" },
   modalHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 14 },
-  modalHeaderTitle: { fontSize: 16, fontWeight: "600", color: "#0f172a" },
+  modalHeaderTitle: { fontSize: 16, fontWeight: "600", color: "#122033" },
 
-  taskModalTypeBadge: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "#f0f9ff", paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, alignSelf: "flex-start", marginBottom: 8 },
-  taskModalTypeText: { fontSize: 10, fontWeight: "600", color: "#0284c7" },
-  taskModalTitle: { fontSize: 16, fontWeight: "600", color: "#0f172a", marginBottom: 6 },
-  taskModalDesc: { fontSize: 13, color: "#475569", lineHeight: 18, marginBottom: 12 },
-  taskModalMetaRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: "#f1f5f9" },
-  taskModalMetaLabel: { fontSize: 12, color: "#64748b" },
-  taskModalMetaVal: { fontSize: 12, fontWeight: "700", color: "#0f172a" },
+  taskModalTypeBadge: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "#EAF6FA", paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, alignSelf: "flex-start", marginBottom: 8 },
+  taskModalTypeText: { fontSize: 10, fontWeight: "600", color: "#122033" },
+  taskModalTitle: { fontSize: 16, fontWeight: "600", color: "#122033", marginBottom: 6 },
+  taskModalDesc: { fontSize: 13, color: "#526174", lineHeight: 18, marginBottom: 12 },
+  taskModalMetaRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: "#EAF6FA" },
+  taskModalMetaLabel: { fontSize: 12, color: "#65758A" },
+  taskModalMetaVal: { fontSize: 12, fontWeight: "700", color: "#122033" },
   taskConfirmationBox: { flexDirection: "row", gap: 8, backgroundColor: "#ecfdf5", padding: 10, borderRadius: 8, marginVertical: 14 },
   taskConfirmationText: { fontSize: 11, color: "#065f46", flex: 1, lineHeight: 15 },
-  taskModalSubmitBtn: { backgroundColor: "#0284c7", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 12, borderRadius: 10 },
+  taskModalSubmitBtn: { backgroundColor: UI.primary, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 12, borderRadius: 10 },
   taskModalSubmitBtnText: { fontSize: 14, fontWeight: "600", color: "#ffffff" },
 
-  withdrawModalSub: { fontSize: 12, color: "#64748b", marginBottom: 4 },
-  withdrawModalStudyTitle: { fontSize: 15, fontWeight: "600", color: "#0f172a", marginBottom: 14 },
+  withdrawModalSub: { fontSize: 12, color: "#65758A", marginBottom: 4 },
+  withdrawModalStudyTitle: { fontSize: 15, fontWeight: "600", color: "#122033", marginBottom: 14 },
   withdrawReasonHeader: { fontSize: 12, fontWeight: "700", color: "#334155", marginBottom: 8 },
-  withdrawReasonOption: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 8, paddingHorizontal: 10, borderRadius: 8, borderWidth: 1, borderColor: "#e2e8f0", marginBottom: 6 },
-  withdrawReasonOptionActive: { borderColor: "#0284c7", backgroundColor: "#f0f9ff" },
-  withdrawReasonText: { fontSize: 12, color: "#475569" },
-  withdrawReasonTextActive: { color: "#0284c7", fontWeight: "700" },
-  withdrawNoteBox: { backgroundColor: "#f8fafc", padding: 10, borderRadius: 8, marginVertical: 10 },
-  withdrawNoteText: { fontSize: 11, color: "#64748b", lineHeight: 15 },
+  withdrawReasonOption: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 8, paddingHorizontal: 10, borderRadius: 8, borderWidth: 1, borderColor: "#E5EBF1", marginBottom: 6 },
+  withdrawReasonOptionActive: { borderColor: "#122033", backgroundColor: "#EAF6FA" },
+  withdrawReasonText: { fontSize: 12, color: "#526174" },
+  withdrawReasonTextActive: { color: "#122033", fontWeight: "700" },
+  withdrawNoteBox: { backgroundColor: "#F7F9FC", padding: 10, borderRadius: 8, marginVertical: 10 },
+  withdrawNoteText: { fontSize: 11, color: "#65758A", lineHeight: 15 },
   cancelModalBtn: { flex: 1, paddingVertical: 10, borderRadius: 8, borderWidth: 1, borderColor: "#cbd5e1", alignItems: "center" },
-  cancelModalBtnText: { fontSize: 12, fontWeight: "700", color: "#475569" },
+  cancelModalBtnText: { fontSize: 12, fontWeight: "700", color: "#526174" },
   confirmWithdrawBtn: { flex: 1, paddingVertical: 10, borderRadius: 8, backgroundColor: "#dc2626", alignItems: "center" },
   confirmWithdrawBtnText: { fontSize: 12, fontWeight: "600", color: "#ffffff" },
 
-  coordinatorInfoCard: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "#f8fafc", padding: 12, borderRadius: 10, marginBottom: 14 },
-  coordinatorInfoName: { fontSize: 13, fontWeight: "600", color: "#0f172a" },
-  coordinatorInfoSponsor: { fontSize: 11, color: "#64748b", marginTop: 1 },
+  coordinatorInfoCard: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "#F7F9FC", padding: 12, borderRadius: 10, marginBottom: 14 },
+  coordinatorInfoName: { fontSize: 13, fontWeight: "600", color: "#122033" },
+  coordinatorInfoSponsor: { fontSize: 11, color: "#65758A", marginTop: 1 },
   label: { fontSize: 12, fontWeight: "700", color: "#334155", marginBottom: 6 },
-  messageInput: { backgroundColor: "#f8fafc", borderWidth: 1, borderColor: "#cbd5e1", borderRadius: 10, padding: 12, fontSize: 13, color: "#0f172a", textAlignVertical: "top", minHeight: 90, marginBottom: 14 },
-  sendMessageBtn: { backgroundColor: "#0284c7", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 12, borderRadius: 10 },
+  messageInput: { backgroundColor: "#F7F9FC", borderWidth: 1, borderColor: "#cbd5e1", borderRadius: 10, padding: 12, fontSize: 13, color: "#122033", textAlignVertical: "top", minHeight: 90, marginBottom: 14 },
+  sendMessageBtn: { backgroundColor: UI.primary, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 12, borderRadius: 10 },
   sendMessageBtnText: { fontSize: 13, fontWeight: "600", color: "#ffffff" },
 });
 
 
 const consumerStyles = StyleSheet.create({
-  demoNote: { fontSize: 13, lineHeight: 20, color: UI.secondary, marginBottom: 18 },
-  card: { backgroundColor: UI.surface, borderRadius: 16, borderWidth: 1, borderColor: UI.border, padding: 16, marginBottom: 12 },
-  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 11 },
-  status: { fontSize: 12, fontWeight: '600', color: UI.primary, backgroundColor: UI.primarySoft, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 7 },
-  actionStatus: { color: '#9A3412', backgroundColor: '#FFF4E8' },
-  compensation: { fontSize: 14, fontWeight: '600', color: UI.text },
-  title: { fontSize: 17, fontWeight: '600', lineHeight: 24, color: UI.text },
-  sponsor: { fontSize: 13, lineHeight: 19, color: UI.secondary, marginTop: 5 },
-  note: { fontSize: 14, lineHeight: 21, color: UI.secondary, marginTop: 12 },
-  task: { backgroundColor: UI.background, borderRadius: 11, padding: 12, marginTop: 14 },
-  taskTitle: { fontSize: 14, fontWeight: '600', lineHeight: 20, color: UI.text },
-  taskButton: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 },
-  taskButtonText: { fontSize: 14, fontWeight: '600', color: UI.primary },
-  footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 },
+  intro: { fontSize: 14, lineHeight: 20, color: UI.secondary, marginBottom: 25 },
+  demoNote: { fontSize: 12, lineHeight: 18, color: UI.muted, marginTop: 24 },
+  card: { backgroundColor: UI.subtle, borderRadius: 18, padding: 18, marginBottom: 16 },
+  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 13 },
+  status: { fontSize: 11, lineHeight: 16, fontWeight: '600', color: UI.primary, backgroundColor: UI.primarySoft, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20 },
+  actionStatus: { color: '#855000', backgroundColor: '#FFEBC5' },
+  compensation: { fontSize: 22, lineHeight: 27, fontWeight: '700', letterSpacing: -0.5, color: UI.text },
+  title: { fontSize: 17, fontWeight: '600', letterSpacing: -0.3, lineHeight: 23, color: UI.text },
+  sponsor: { fontSize: 12, lineHeight: 18, color: UI.muted, marginTop: 5 },
+  note: { fontSize: 13, lineHeight: 19, color: UI.secondary, marginTop: 11 },
+  task: { paddingTop: 15, marginTop: 15, borderTopWidth: 1, borderTopColor: UI.border },
+  nextLabel: { fontSize: 10, lineHeight: 15, fontWeight: '700', letterSpacing: 1, color: UI.muted, marginBottom: 5 },
+  taskTitle: { fontSize: 13, fontWeight: '500', lineHeight: 19, color: UI.text },
+  taskButton: { minHeight: 46, paddingHorizontal: 16, borderRadius: 24, backgroundColor: UI.primary, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 13 },
+  taskButtonText: { fontSize: 14, fontWeight: '600', color: '#FFFFFF' },
+  footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 7 },
   linkButton: { minHeight: 44, justifyContent: 'center' },
-  link: { fontSize: 14, fontWeight: '600', color: UI.primary },
-  withdraw: { fontSize: 14, color: UI.secondary },
+  link: { fontSize: 12, fontWeight: '600', color: UI.primary },
+  withdraw: { fontSize: 12, color: UI.muted },
 });

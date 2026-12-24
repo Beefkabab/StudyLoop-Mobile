@@ -8,10 +8,21 @@ export const UI = {
   muted: '#65758A',
   primary: '#007DA8',
   primarySoft: '#EAF6FA',
+  accent: '#007DA8',
+  accentSoft: '#EAF6FA',
+  subtle: '#F1F6FA',
   border: '#E5EBF1',
   radius: 16,
-  gutter: 18,
+  gutter: 20,
 } as const;
+
+export interface InterfaceInsets { top: number; right: number; bottom: number; left: number }
+
+/** Native insets stay exact. Only a framed mobile web preview needs a missing-inset fallback. */
+export function resolveInterfaceInsets(insets: InterfaceInsets, framedMobilePreview: boolean): InterfaceInsets {
+  if (!framedMobilePreview) return insets;
+  return { ...insets, top: Math.max(insets.top, 54), bottom: Math.max(insets.bottom, 20) };
+}
 
 /** Presentation guard only. This is not server authentication or authorization. */
 export function hasInstitutionWorkspace(role: UserRole, identity: PIData | null): boolean {
