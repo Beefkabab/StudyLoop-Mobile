@@ -39,6 +39,9 @@ export default function DiscoverScreen() {
 
   const [search, setSearch] = useState("");
   const [selectedFilter, setSelectedFilter] = useState<FilterId>("all");
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const advancedFilter = selectedFilter === 'paid_high' || selectedFilter === 'clinical_trial';
+  const selectedFilterLabel = FILTERS.find((filter) => filter.id === selectedFilter)?.label;
 
   // Modals
   const [selectedDetailStudy, setSelectedDetailStudy] = useState<StudyWithMatch | null>(null);
@@ -99,8 +102,7 @@ export default function DiscoverScreen() {
   return (
     <ScreenContainer style={styles.safeArea}>
       <View style={styles.intro}>
-        <Text accessibilityRole="header" style={styles.headline}>Research for{ '\n' }real life.</Text>
-        <Text style={styles.introText}>Find a study that fits your life.</Text>
+        <Text accessibilityRole="header" style={styles.headline}>Research for real life.</Text>
       </View>
       {/* Search stays familiar and easy to reach. */}
       <View style={styles.searchContainer}>
@@ -108,7 +110,7 @@ export default function DiscoverScreen() {
           <MaterialIcons name="search" size={20} color={UI.muted} />
           <TextInput
             style={styles.searchInput}
-            placeholder="Search studies, places, or teams"
+            placeholder="Search studies or places"
             accessibilityLabel="Search studies"
             placeholderTextColor={UI.muted}
             value={search}
@@ -117,6 +119,8 @@ export default function DiscoverScreen() {
           />
           {search.length > 0 && (
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="Clear search"
               onPress={() => setSearch("")}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             >
@@ -126,32 +130,50 @@ export default function DiscoverScreen() {
         </View>
       </View>
 
-      {/* Useful Filters (Restrained, approachable pills) */}
-      <View style={styles.filterScrollWrapper}>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filterScroll}
-        >
-          {FILTERS.map((f) => {
+      {/* Short quick filters fit narrow phones; every existing filter is in the sheet. */}
+      <View style={styles.filterBar}>
+        <View style={styles.quickFilters}>
+          {FILTERS.slice(0, 3).map((f) => {
             const isSelected = selectedFilter === f.id;
             return (
               <TouchableOpacity
                 key={f.id}
                 accessibilityRole="button"
+                accessibilityLabel={f.label}
                 accessibilityState={{ selected: isSelected }}
                 style={[styles.filterChip, isSelected && styles.filterChipActive]}
                 onPress={() => setSelectedFilter(f.id)}
                 activeOpacity={0.75}
               >
                 <Text style={[styles.filterChipText, isSelected && styles.filterChipTextActive]}>
-                  {f.label}
+                  {f.id === 'healthy' ? 'Healthy' : f.label}
                 </Text>
               </TouchableOpacity>
             );
           })}
-        </ScrollView>
+        </View>
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="More study filters"
+          accessibilityHint="Choose from all five study filters"
+          accessibilityState={{ selected: advancedFilter }}
+          style={[styles.moreFilters, advancedFilter && styles.filterChipActive]}
+          onPress={() => setFiltersOpen(true)}
+        >
+          <MaterialIcons name="tune" size={21} color={advancedFilter ? UI.surface : UI.primary} />
+        </TouchableOpacity>
       </View>
+      {advancedFilter && (
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={`Clear filter: ${selectedFilterLabel}`}
+          style={styles.activeFilterSummary}
+          onPress={() => setSelectedFilter('all')}
+        >
+          <Text style={styles.activeFilterText}>{selectedFilterLabel}</Text>
+          <MaterialIcons name="close" size={16} color={UI.primary} />
+        </TouchableOpacity>
+      )}
 
       {/* Studies Feed */}
       <FlatList
@@ -159,6 +181,8 @@ export default function DiscoverScreen() {
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.listContainer}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         ListHeaderComponent={
           <View style={styles.listHeader}>
             <Text style={styles.listHeading}>Explore studies</Text>
@@ -194,19 +218,12 @@ export default function DiscoverScreen() {
               activeOpacity={0.75}
               style={styles.cardMain}
             >
-              <View style={styles.sponsorRow}>
-                <View style={styles.studyIcon}><MaterialIcons name={item.locationType === 'remote' ? 'language' : 'science'} size={23} color={UI.text} /></View>
-                <View style={styles.sponsorInfo}>
-                  <Text style={styles.cardInstitution} numberOfLines={1}>{item.sponsorName}</Text>
-                  <Text style={styles.studyType}>{item.studyType.replace(/_/g, ' ')}</Text>
-                </View>
-              </View>
-              <Text style={styles.cardTitle}>{item.title}</Text>
+              <Text style={styles.cardTitle} numberOfLines={2} ellipsizeMode="tail">{item.title}</Text>
+              <Text style={styles.cardInstitution} numberOfLines={1}>{item.sponsorName}</Text>
               <View style={styles.metaRow}>
                 <MaterialIcons name={item.locationType === 'remote' ? 'language' : 'location-on'} size={15} color={UI.muted} />
                 <Text style={styles.locationText}>{item.locationType === 'remote' ? 'Remote · Nationwide' : `${item.city}, ${item.state} · On-site`}</Text>
               </View>
-              <Text style={styles.commitmentText}>{item.timeCommitment}</Text>
               <View style={styles.cardFooter}>
                 <View><Text style={styles.compensationText}>${item.compensationAmount.toLocaleString()}</Text><Text style={styles.compensationLabel}>compensation</Text></View>
                 <View style={styles.viewAction}><Text style={styles.learnMoreText}>View study</Text><View style={styles.arrowCircle}><MaterialIcons name="arrow-forward" size={19} color="#FFFFFF" /></View></View>
@@ -226,6 +243,35 @@ export default function DiscoverScreen() {
         )}
       />
 
+      <Modal visible={filtersOpen} animationType="slide" transparent onRequestClose={() => setFiltersOpen(false)}>
+        <View style={styles.modalOverlay}>
+          <View accessibilityViewIsModal style={[styles.filterSheet, { paddingBottom: Math.max(insets.bottom, 18) }]}>
+            <View style={styles.filterSheetHeader}>
+              <Text accessibilityRole="header" style={styles.filterSheetTitle}>Study filters</Text>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close study filters" style={styles.filterCloseButton} onPress={() => setFiltersOpen(false)}>
+                <MaterialIcons name="close" size={22} color={UI.text} />
+              </TouchableOpacity>
+            </View>
+            <ScrollView showsVerticalScrollIndicator={false}>
+              {FILTERS.map((filter) => (
+                <TouchableOpacity
+                  key={filter.id}
+                  accessibilityRole="radio"
+                  accessibilityLabel={`Filter: ${filter.label}`}
+                  aria-checked={selectedFilter === filter.id}
+                  accessibilityState={{ checked: selectedFilter === filter.id }}
+                  style={styles.filterOption}
+                  onPress={() => { setSelectedFilter(filter.id); setFiltersOpen(false); }}
+                >
+                  <Text style={[styles.filterOptionText, selectedFilter === filter.id && styles.filterOptionSelected]}>{filter.label}</Text>
+                  {selectedFilter === filter.id && <MaterialIcons name="check" size={22} color={UI.primary} />}
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+
       {/* Protocol Details Modal (Approachable Consumer Sheet) */}
       <Modal visible={!!selectedDetailStudy} animationType="slide" transparent onRequestClose={() => { setSelectedDetailStudy(null); setScreenerStudy(null); }}>
         <View style={styles.modalOverlay}>
@@ -238,8 +284,11 @@ export default function DiscoverScreen() {
                       {selectedDetailStudy.studyType.replace(/_/g, " ").toUpperCase()} • {selectedDetailStudy.irbApprovalNumber}
                     </Text>
                     <Text style={styles.modalTitle}>{selectedDetailStudy.title}</Text>
+                    <Text style={styles.detailInstitution}>{selectedDetailStudy.sponsorName}</Text>
                   </View>
                   <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel="Close study details"
                     onPress={() => setSelectedDetailStudy(null)}
                     style={styles.modalCloseButton}
                     hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
@@ -268,6 +317,9 @@ export default function DiscoverScreen() {
                       </Text>
                     </View>
                   </View>
+
+                  <Text style={styles.detailSectionTitle}>Time commitment</Text>
+                  <Text style={styles.detailBodyText}>{selectedDetailStudy.timeCommitment}</Text>
 
                   <Text style={styles.detailSectionTitle}>About this study</Text>
                   <Text style={styles.detailBodyText}>{selectedDetailStudy.fullDescription}</Text>
@@ -455,15 +507,14 @@ const styles = StyleSheet.create({
     backgroundColor: UI.background,
   },
 
-  intro: { paddingHorizontal: UI.gutter, paddingTop: 8, paddingBottom: 18 },
-  headline: { fontSize: 34, lineHeight: 37, letterSpacing: -1.3, fontWeight: '700', color: UI.text },
-  introText: { fontSize: 14, lineHeight: 20, color: UI.secondary, marginTop: 8 },
+  intro: { paddingHorizontal: UI.gutter, paddingTop: 4, paddingBottom: 12 },
+  headline: { fontSize: 28, lineHeight: 34, letterSpacing: -0.9, fontWeight: '700', color: UI.text },
   /* Utility search */
   searchContainer: {
     paddingHorizontal: UI.gutter,
     paddingTop: 0,
     paddingBottom: 8,
-    backgroundColor: "#ffffff",
+    backgroundColor: UI.background,
   },
   searchBox: {
     flexDirection: "row",
@@ -471,30 +522,34 @@ const styles = StyleSheet.create({
     backgroundColor: UI.primarySoft,
     borderRadius: 28,
     paddingHorizontal: 16,
-    height: 50,
+    minHeight: 46,
     gap: 10,
   },
   searchInput: {
     flex: 1,
-    fontSize: 15,
+    minWidth: 0,
+    fontSize: 14,
+    paddingVertical: 10,
     color: "#122033",
     fontWeight: "500",
   },
 
-  /* Horizontal Filter Chips */
-  filterScrollWrapper: {
-    backgroundColor: "#ffffff",
-    paddingBottom: 10,
-  },
-  filterScroll: {
+  /* Quick controls wrap at large text sizes instead of clipping off-screen. */
+  filterBar: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
     paddingHorizontal: UI.gutter,
     gap: 8,
+    paddingBottom: 4,
   },
+  quickFilters: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   filterChip: {
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     paddingVertical: 10,
     minHeight: 44,
+    minWidth: 44,
     justifyContent: "center",
+    alignItems: 'center',
     borderRadius: 22,
     backgroundColor: UI.primarySoft,
   },
@@ -510,40 +565,46 @@ const styles = StyleSheet.create({
     color: "#ffffff",
     fontWeight: "700",
   },
+  moreFilters: { width: 44, height: 44, borderRadius: 22, backgroundColor: UI.primarySoft, alignItems: 'center', justifyContent: 'center' },
+  activeFilterSummary: { minHeight: 44, marginHorizontal: UI.gutter, flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 8 },
+  activeFilterText: { fontSize: 12, fontWeight: '600', color: UI.primary },
+  filterSheet: { backgroundColor: UI.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingHorizontal: UI.gutter, paddingTop: 12, maxHeight: '80%' },
+  filterSheetHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 6 },
+  filterSheetTitle: { fontSize: 22, fontWeight: '700', color: UI.text },
+  filterCloseButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  filterOption: { minHeight: 54, paddingVertical: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, borderBottomWidth: 1, borderBottomColor: UI.border },
+  filterOptionText: { flex: 1, fontSize: 16, lineHeight: 23, color: UI.text },
+  filterOptionSelected: { color: UI.primary, fontWeight: '600' },
 
   /* List & Feed */
   listContainer: {
     paddingHorizontal: UI.gutter,
-    paddingTop: 16,
+    paddingTop: 12,
     paddingBottom: 32,
   },
-  listHeader: { marginBottom: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  listHeading: { fontSize: 20, lineHeight: 26, fontWeight: '700', color: UI.text, letterSpacing: -0.5 },
+  listHeader: { marginBottom: 12, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  listHeading: { fontSize: 19, lineHeight: 26, fontWeight: '700', color: UI.text, letterSpacing: -0.4 },
   listHeaderText: {
-    fontSize: 13,
-    fontWeight: "600",
+    fontSize: 12,
+    fontWeight: "500",
     color: "#65758A",
   },
 
-  /* Quiet cards: institution, study, location, then amount and action. */
-  card: { backgroundColor: UI.surface, borderRadius: 18, marginBottom: 16, borderWidth: 1, borderColor: UI.border },
-  cardMain: { padding: 18 },
-  sponsorRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingRight: 30, marginBottom: 15 },
-  studyIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: UI.primarySoft, alignItems: 'center', justifyContent: 'center' },
-  sponsorInfo: { flex: 1, minWidth: 0 },
-  cardInstitution: { fontSize: 12, lineHeight: 17, color: UI.secondary, fontWeight: '500' },
-  studyType: { fontSize: 11, lineHeight: 16, color: UI.muted, marginTop: 2, textTransform: 'capitalize' },
-  cardTitle: { fontSize: 18, fontWeight: '600', color: UI.text, lineHeight: 24, letterSpacing: -0.4, marginBottom: 12 },
-  bookmarkButton: { position: 'absolute', right: 7, top: 14, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  metaRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 5, marginBottom: 5 },
+  /* Title first; full protocol names and visit details remain in the detail sheet. */
+  card: { backgroundColor: UI.surface, borderRadius: 18, marginBottom: 12, borderWidth: 1, borderColor: UI.border },
+  cardMain: { padding: 16 },
+  cardInstitution: { fontSize: 12, lineHeight: 18, color: UI.muted, marginTop: 6 },
+  cardTitle: { fontSize: 17, fontWeight: '600', color: UI.text, lineHeight: 23, letterSpacing: -0.3, paddingRight: 34 },
+  bookmarkButton: { position: 'absolute', right: 5, top: 7, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  metaRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 5, marginTop: 6 },
   locationText: { fontSize: 13, lineHeight: 18, color: UI.secondary, flex: 1, minWidth: 0 },
-  commitmentText: { fontSize: 12, lineHeight: 18, color: UI.muted },
-  compensationText: { fontSize: 25, lineHeight: 30, fontWeight: '700', letterSpacing: -0.8, color: UI.text },
+  compensationText: { fontSize: 24, lineHeight: 29, fontWeight: '700', letterSpacing: -0.7, color: UI.text },
   compensationLabel: { fontSize: 11, lineHeight: 16, color: UI.muted },
-  cardFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 17, paddingTop: 14, borderTopWidth: 1, borderTopColor: UI.border },
-  viewAction: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  arrowCircle: { width: 40, height: 40, borderRadius: 20, backgroundColor: UI.primary, justifyContent: 'center', alignItems: 'center' },
+  cardFooter: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: UI.border },
+  viewAction: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  arrowCircle: { width: 44, height: 44, borderRadius: 22, backgroundColor: UI.primary, justifyContent: 'center', alignItems: 'center' },
   learnMoreText: { fontSize: 13, fontWeight: '600', color: UI.text },
+  detailInstitution: { fontSize: 13, lineHeight: 19, color: UI.secondary, marginTop: 6 },
 
   /* Empty State */
   emptyContainer: {

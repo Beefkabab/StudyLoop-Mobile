@@ -13,8 +13,8 @@ function AppHeader({ title }: { title: string }) {
   const insets = useScreenInsets();
   const discover = title === 'Discover';
   return (
-    <View style={[styles.headerSafeArea, { paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }]}>
-      <View style={styles.header}>
+    <View style={[styles.headerSafeArea, discover && styles.discoverCanvas, { paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }]}>
+      <View style={[styles.header, discover && styles.discoverHeader]}>
         <View style={styles.headerTitle}>
           <Text accessibilityRole="header" numberOfLines={1} style={discover ? styles.wordmark : styles.title}>{discover ? 'StudyLoop' : title}</Text>
           {discover && <View style={styles.brandDot} />}
@@ -66,8 +66,10 @@ export default function TabLayout() {
 const styles = StyleSheet.create({
   headerSafeArea: { backgroundColor: UI.surface },
   header: { height: 62, paddingLeft: UI.gutter, paddingRight: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  discoverCanvas: { backgroundColor: UI.background },
+  discoverHeader: { height: 52 },
   headerTitle: { flexDirection: 'row', alignItems: 'baseline', flex: 1, minWidth: 0, gap: 3 },
-  wordmark: { fontSize: 25, lineHeight: 32, fontWeight: '800', letterSpacing: -1.1, color: UI.text },
+  wordmark: { fontSize: 23, lineHeight: 30, fontWeight: '800', letterSpacing: -0.9, color: UI.text },
   brandDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: UI.accent },
   title: { fontSize: 30, lineHeight: 36, fontWeight: '700', letterSpacing: -1.1, color: UI.text },
 });
